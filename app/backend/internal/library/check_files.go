@@ -21,6 +21,9 @@ import (
 // maxCheckFiles is how many files one check reads, so the answer comes soon on a slow share.
 const maxCheckFiles = 10
 
+// maxCheckPath is the longest path a check takes, in bytes.
+const maxCheckPath = 4096
+
 // CheckedFile is what a check found out about one file.
 type CheckedFile struct {
 	ID    int64  `json:"id"`
@@ -192,19 +195,29 @@ func readReason(err error) string {
 	return err.Error()
 }
 
-// checkFiles reads the details of the files named now.
+// checkFiles reads the details of the files named now, by id or by path.
 func (h *OrganiseHandlers) checkFiles(w http.ResponseWriter, r *http.Request) {
+	const usage = `send {"file_ids": [<id>, ...]} or {"path": "<path of one file>"}`
 	var body struct {
 		FileIDs []int64 `json:"file_ids"`
+		Path    string  `json:"path"`
 	}
-	if !webserver.Decode(w, r, &body, `send {"file_ids": [<id>, ...]}`) {
+	if !webserver.Decode(w, r, &body, usage) {
 		return
 	}
-	if len(body.FileIDs) == 0 || len(body.FileIDs) > maxCheckFiles {
-		webserver.Fail(w, http.StatusBadRequest, `send {"file_ids": [<id>, ...]}`)
+	if len(body.FileIDs) > maxCheckFiles || len(body.Path) > maxCheckPath || (len(body.FileIDs) == 0) == (strings.TrimSpace(body.Path) == "") {
+		webserver.Fail(w, http.StatusBadRequest, usage)
 		return
 	}
-	res, err := h.Lib.CheckFiles(r.Context(), body.FileIDs, h.actor(r))
+	ids := body.FileIDs
+	if len(ids) == 0 {
+		var err error
+		if ids, err = h.Lib.filesAtPath(r.Context(), body.Path); err != nil {
+			webserver.Internal(w, "api", err)
+			return
+		}
+	}
+	res, err := h.Lib.CheckFiles(r.Context(), ids, h.actor(r))
 	if err != nil {
 		webserver.Internal(w, "api", err)
 		return

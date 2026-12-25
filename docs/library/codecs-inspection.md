@@ -44,6 +44,20 @@ Inspection does not play or decode the file, so it cannot prove every frame work
 
 A rescan skips a file whose size and change time are the same. A file replaced at the same path, for example a 2160p copy put over a 1080p one outside HolyArrs, has a new size or time. HolyArrs reads it as a new file: its size and quality follow the new tracks, and its episode or movie is judged good enough again. If the quality Sonarr or Radarr recorded for the old file, or the release name it came from, names a different resolution, it is dropped. One that names the same resolution is kept, because the tracks cannot tell a web copy from a Blu-ray.
 
+## Check one file after another app changed it
+
+A transcoder such as Tdarr can tell HolyArrs to read one movie or show file again, without a rescan of the whole Library. Send the file's path with a [HolyArrs API key](../reference/api-routes.md) of `write` scope:
+
+```sh
+curl -X POST "http://your-server:6262/api/v1/library/stats/check" \
+  -H "X-Api-Key: $HOLYARRS_KEY" -H "Content-Type: application/json" \
+  -d '{"path": "D:/Media/Movies/Dune (2021)/Dune (2021).mkv"}'
+```
+
+The path may be the one the other app uses. HolyArrs matches its end against your Library, so `D:/Media/Movies` and `/data/movies` can be the same folder. The same call works for movies and shows. An empty `files` list means no Library file has that path. A file that got another name or extension is found by a rescan instead.
+
+In a Tdarr flow, use **Send Web Request** after **Replace Original File** with the body `{"path": "{{{args.inputFileObj._id}}}"}`.
+
 ## If it does not work
 
 **Symptom:** A copy cannot be ticked.

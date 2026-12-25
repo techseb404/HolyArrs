@@ -21726,7 +21726,7 @@
     },
     "/api/v1/library/stats/check": {
       "post": {
-        "description": "Reads the details (codec, resolution, audio) of 1 to 10 Library files again now, also when they did not change, and says what came of each.",
+        "description": "Reads the details (codec, resolution, audio) of 1 to 10 Library files again now, also when they did not change, and says what came of each. Send file_ids, or the path of one movie or show file for an app that changed it, such as a transcoder. The path may start with another root than HolyArrs uses: its end is matched. A path no Library file has gives an empty list.",
         "operationId": "checkLibraryFiles",
         "requestBody": {
           "content": {
@@ -21739,6 +21739,10 @@
                       "type": "integer"
                     },
                     "type": "array"
+                  },
+                  "path": {
+                    "description": "The path of one file, in place of file_ids.",
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -21805,7 +21809,7 @@
                 }
               }
             },
-            "description": "No files, or more than 10."
+            "description": "No files, more than 10, or both file_ids and path."
           }
         },
         "summary": "Check Library files now",
