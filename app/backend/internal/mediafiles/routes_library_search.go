@@ -251,10 +251,11 @@ func (h *Handlers) LibraryPeople(r *http.Request, words []string, visible func(T
 	return out, nil
 }
 
-// Fold lowercases s and drops its accents ("Amélie" → "amelie").
+// Fold lowercases s, drops its accents ("Amélie" → "amelie") and writes joined
+// letters as two ("cœur" → "coeur").
 func Fold(s string) string {
 	var b strings.Builder
-	for _, c := range norm.NFD.String(s) {
+	for _, c := range norm.NFD.String(splitLetters.Replace(s)) {
 		if !unicode.Is(unicode.Mn, c) {
 			b.WriteRune(unicode.ToLower(c))
 		}

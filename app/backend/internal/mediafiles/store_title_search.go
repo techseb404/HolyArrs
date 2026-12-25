@@ -116,8 +116,7 @@ func searchTitleRecords[T any](ctx context.Context, s *database.Store, query, ki
 		return []T{}, nil
 	}
 	for i, word := range words {
-		// A quoted phrase keeps FTS operators and punctuation out of the query.
-		words[i] = `"` + word + `"*`
+		words[i] = searchTerm(word)
 	}
 	if kind != "" {
 		return database.Select[T](ctx, s.Reader(ctx), "titles",
@@ -128,6 +127,25 @@ func searchTitleRecords[T any](ctx context.Context, s *database.Store, query, ki
 		"state != 'removed' AND id IN (SELECT rowid FROM title_search WHERE title_search MATCH ?) ORDER BY sort_name, id",
 		strings.Join(words, " AND "))
 }
+
+// searchTerm is one typed word as a title search asks for it: titles with a
+// word that starts with it, also where one side has a joined letter (œ, æ)
+// and the other writes it as two. The index keeps those letters apart.
+// Quotes keep FTS operators and punctuation out of the query.
+func searchTerm(word string) string {
+	split := splitLetters.Replace(word)
+	joined := joinLetters.Replace(split)
+	ask := `"` + split + `"*`
+	if joined == split {
+		return ask
+	}
+	return "(" + ask + ` OR "` + joined + `"*)`
+}
+
+var (
+	splitLetters = strings.NewReplacer("œ", "oe", "Œ", "OE", "æ", "ae", "Æ", "AE")
+	joinLetters  = strings.NewReplacer("oe", "œ", "OE", "œ", "Oe", "œ", "oE", "œ", "ae", "æ", "AE", "æ", "Ae", "æ", "aE", "æ")
+)
 
 // RebuildTitleSearch repairs the index through the same bounded writer as edits.
 func RebuildTitleSearch(ctx context.Context, s *database.Store) error {
