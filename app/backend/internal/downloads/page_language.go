@@ -49,7 +49,7 @@ func (a *Web) localEpisodes(r *http.Request, q database.Lister, slots map[int64]
 	wg.Wait()
 	for slot, si := range slots {
 		if n := names[si.titleID][[2]int{si.line.Season, si.line.Episode}]; n != "" {
-			si.line.Name = n
+			si.line.Name = metadata.EpisodeName(si.line.Name, n, si.line.Episode)
 			slots[slot] = si
 		}
 	}

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"path"
 	"strings"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 )
 
 // Episode orders a show can follow (titles.episode_order).
@@ -123,9 +125,7 @@ func episodesInLanguage(s NamingSettings, f EpisodeFacts) EpisodeFacts {
 	titles := append([]string(nil), f.Titles...)
 	for i := range titles {
 		if i < len(f.Episodes) {
-			if n := strings.TrimSpace(names[f.Episodes[i]]); n != "" {
-				titles[i] = n
-			}
+			titles[i] = metadata.EpisodeName(titles[i], names[f.Episodes[i]], f.Episodes[i])
 		}
 	}
 	f.Titles = titles

@@ -389,6 +389,40 @@ func (t *TMDB) SeasonText(ctx context.Context, tmdbID string, season int, lang s
 	if lang == "" || lang == "en" {
 		return nil, nil
 	}
+	texts, err := t.seasonTextIn(ctx, tmdbID, season, lang)
+	wider := widerLanguage[lang]
+	if err != nil || wider == "" || !missingEpisodeText(texts) {
+		return texts, err
+	}
+	// Without the wider language's texts the region's own still count.
+	more, err := t.seasonTextIn(ctx, tmdbID, season, wider)
+	if err != nil {
+		return texts, nil
+	}
+	for n, x := range more {
+		own := texts[n]
+		own.Name = EpisodeName(x.Name, own.Name, n)
+		own.Overview = cmp.Or(own.Overview, x.Overview)
+		texts[n] = own
+	}
+	return texts, nil
+}
+
+// widerLanguage is the app language a regional one reads episodes in when
+// TMDB has none in the region's own: few seasons are translated twice.
+var widerLanguage = map[string]string{"fr-ca": "fr", "es-419": "es"}
+
+func missingEpisodeText(texts map[int]TitleText) bool {
+	for n, x := range texts {
+		if x.Name == "" || x.Overview == "" || numberedEpisode(x.Name, n) {
+			return true
+		}
+	}
+	return len(texts) == 0
+}
+
+// seasonTextIn asks TMDB for a season's texts in one language.
+func (t *TMDB) seasonTextIn(ctx context.Context, tmdbID string, season int, lang string) (map[int]TitleText, error) {
 	n, err := strconv.ParseInt(tmdbID, 10, 64)
 	if err != nil || n <= 0 || season < 0 || season > 999 {
 		return nil, ErrNotFound
