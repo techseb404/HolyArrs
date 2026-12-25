@@ -220,6 +220,8 @@ export interface NamingSettings {
 	music_illegal?: string;
 	// App language whose name new movie and show names use; '' keeps English.
 	title_language?: string;
+	// The same for show and episode names; '' follows title_language, 'en' keeps English.
+	show_title_language?: string;
 	adopt_scan_limit: number;
 	music_adopt_scan_limit?: number;
 	show_folder_pattern?: string;

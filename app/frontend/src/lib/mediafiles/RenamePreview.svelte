@@ -66,6 +66,7 @@
 	}
 	// Read once the app language is known (it loads after the first paint).
 	let nameLanguage: string | null | undefined;
+	const ofShow = $derived(show || season !== undefined);
 	$effect(() => {
 		const code = lang.value;
 		if (code === 'en') {
@@ -77,8 +78,8 @@
 			show(nameLanguage);
 			return;
 		}
-		api.get<{ naming?: { title_language?: string } }>('/settings/naming')
-			.then((n) => (nameLanguage = n.naming?.title_language ?? null))
+		api.get<{ naming?: { title_language?: string; show_title_language?: string } }>('/settings/naming')
+			.then((n) => (nameLanguage = (ofShow && n.naming?.show_title_language) || (n.naming?.title_language ?? null)))
 			.catch(() => (nameLanguage = null)) // not an owner, or no answer: no note
 			.then(() => show(nameLanguage ?? null));
 	});

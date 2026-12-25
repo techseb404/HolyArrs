@@ -14,7 +14,7 @@
 	import { plainMessage as message } from '#lib/core/settings.ts';
 	import { toasts } from '#lib/core/toasts.svelte.ts';
 
-	let ns = $state<NamingSettings>({ file_pattern: '', folder_pattern: '', colon: 'smart', illegal: 'replace', rename_on_import: true, adopt_scan_limit: 5000, title_language: '' });
+	let ns = $state<NamingSettings>({ file_pattern: '', folder_pattern: '', colon: 'smart', illegal: 'replace', rename_on_import: true, adopt_scan_limit: 5000, title_language: '', show_title_language: '' });
 	let fr = $state<FileRules>({ holding_days: 7, delete_at_once: false, min_free_mb: 100, skip_free_space_check: false, unkeep_deleted_movies: false, unkeep_deleted_episodes: false, look_again_deleted_movies: false, look_again_deleted_episodes: false, unkeep_deleted_tracks: false, look_again_deleted_tracks: true, id_files: 'off' });
 	let words = $state<Record<string, string>>({});
 	let example = $state('');
@@ -95,6 +95,7 @@
 			music_colon: ns.colon,
 			music_illegal: ns.illegal,
 			title_language: ns.title_language ?? '',
+			show_title_language: ns.show_title_language ?? '',
 			show_folder_pattern: ns.show_folder_pattern,
 			season_folders: ns.season_folders,
 			season_folder_pattern: ns.season_folder_pattern,
@@ -390,6 +391,12 @@
 			<Field id="episode-pattern" label={t('settings.naming.episodePattern')}>
 				{@render pattern('episode-pattern', 'episode_pattern', 'show', seeError || episodes?.episode || '', false)}
 				<span class="hint">{t('settings.naming.episodePatternHint')}</span>
+			</Field>
+			<Field id="show-title-language" label={t('settings.naming.showTitleLanguage')} hint={t('settings.naming.showTitleLanguageHint')}>
+				<select id="show-title-language" class="input" bind:value={ns.show_title_language}>
+					<option value="">{t('settings.naming.showTitleLanguageSame')}</option>
+					{#each LOCALES as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
+				</select>
 			</Field>
 			<details class="words" bind:this={wordLists.show}>
 				<summary class="small">{t('settings.naming.wordsEpisodes')}</summary>

@@ -169,6 +169,9 @@ type NamingSettings struct {
 	// stored name (as Radarr's movie title language does). Names already on
 	// disk change only when renamed.
 	TitleLanguage string `json:"title_language"`
+	// ShowTitleLanguage is the same for show and episode names; "" follows
+	// TitleLanguage and "en" keeps the stored names.
+	ShowTitleLanguage string `json:"show_title_language"`
 }
 
 // How {episode} writes a file holding episodes 2 to 4 of season 1.
@@ -405,7 +408,7 @@ func LetterFolder(title string) string {
 // ShowFolderIn is a show's folder inside its Library folder: ShowFolder,
 // under the first letter when ShowGroupByLetter is on.
 func ShowFolderIn(s NamingSettings, f NameFacts) string {
-	named := inLanguage(s, "show", f)
+	named := inLanguage(s.For(PartShows), "show", f)
 	if l := s.letterOf(named); s.ShowGroupByLetter && l != "" {
 		return l + "/" + ShowFolder(s, f)
 	}

@@ -99,6 +99,8 @@ func ReadNaming(ctx context.Context, db database.Lister) (NamingSettings, error)
 			s.MusicReadTags = v != "false"
 		case "title_language":
 			s.TitleLanguage = v
+		case "show_title_language":
+			s.ShowTitleLanguage = v
 		}
 	})
 	if err != nil {
@@ -132,6 +134,9 @@ func ReadNaming(ctx context.Context, db database.Lister) (NamingSettings, error)
 		d.MusicReadTags = s.MusicReadTags
 		if metadata.IsTextLanguage(s.TitleLanguage) {
 			d.TitleLanguage = s.TitleLanguage
+		}
+		if metadata.IsTextLanguage(s.ShowTitleLanguage) {
+			d.ShowTitleLanguage = s.ShowTitleLanguage
 		}
 		return d, nil
 	}
@@ -178,7 +183,7 @@ func PutNamingSettings(ctx context.Context, st *database.Store, s NamingSettings
 			"air_date_style": s.AirDateStyle, "absolute_digits": strconv.Itoa(s.AbsoluteDigits),
 			"artist_folder_pattern": s.ArtistFolderPattern, "album_folder_pattern": s.AlbumFolderPattern, "track_pattern": s.TrackPattern,
 			"multi_disc_track_pattern": s.MultiDiscTrackPattern, "disc_folders": fmt.Sprint(s.DiscFolders), "disc_folder_pattern": s.DiscFolderPattern,
-			"music_read_tags": fmt.Sprint(s.MusicReadTags), "title_language": s.TitleLanguage} {
+			"music_read_tags": fmt.Sprint(s.MusicReadTags), "title_language": s.TitleLanguage, "show_title_language": s.ShowTitleLanguage} {
 			if err := database.PutSetting(tx, group, k, v, by, now); err != nil {
 				return err
 			}

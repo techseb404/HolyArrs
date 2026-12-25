@@ -150,6 +150,7 @@ Fix: none needed. Watch an episode or press **Get the next 2 episodes**.
 | A folder for each season | On | You want every episode in the show folder. A show's own **Season folders** choice in its Edit dialog wins over this. |
 | Season folder pattern | `Season {season}` | You prefer `Season 01`, or the show name first (`{title} Season {season_padded}`). It takes `{title}`, `{sort_title}`, `{year}` and the ids. |
 | Episode file name pattern | `{title} - {episode} - {episode_title} {quality}` | Your media server wants another name. |
+| Name language for shows | Same as Name language | You want show and episode names in another language than movie names. |
 | Folder for specials (season 0) | `Specials` | Your media server expects `Season 00`. |
 | For shows ordered by air day | `{title} - {air_date} - {episode_title} {quality}` | Talk shows and news need another layout. |
 | For shows ordered by running number | `{title} - {episode} - {absolute} - {episode_title} {quality}` | Anime needs another layout. |

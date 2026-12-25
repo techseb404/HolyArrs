@@ -17,14 +17,16 @@ const (
 	PartMusic  = "music"
 )
 
-// For gives s with part's rename, colon and character rules in
-// RenameOnImport, Colon and Illegal, the fields every renderer reads.
+// For gives s with part's rename, colon and character rules and its name
+// language in RenameOnImport, Colon, Illegal and TitleLanguage, the fields
+// every renderer reads.
 // Movies (or an unknown part) keep s as it is.
 func (s NamingSettings) For(part string) NamingSettings {
 	switch part {
 	case PartShows:
 		s.RenameOnImport = s.ShowRenameOnImport
 		s.Colon, s.Illegal = cmp.Or(s.ShowColon, s.Colon), cmp.Or(s.ShowIllegal, s.Illegal)
+		s.TitleLanguage = cmp.Or(s.ShowTitleLanguage, s.TitleLanguage)
 	case PartMusic:
 		s.RenameOnImport = s.MusicRenameOnImport
 		s.Colon, s.Illegal = cmp.Or(s.MusicColon, s.Colon), cmp.Or(s.MusicIllegal, s.Illegal)
@@ -139,8 +141,10 @@ func (s NamingSettings) Validate() error {
 			return fmt.Errorf("%sillegal must be replace or remove", r[0])
 		}
 	}
-	if s.TitleLanguage != "" && !metadata.IsTextLanguage(s.TitleLanguage) {
-		return fmt.Errorf("unknown title language %q", s.TitleLanguage)
+	for _, l := range []string{s.TitleLanguage, s.ShowTitleLanguage} {
+		if l != "" && !metadata.IsTextLanguage(l) {
+			return fmt.Errorf("unknown title language %q", l)
+		}
 	}
 	return nil
 }
