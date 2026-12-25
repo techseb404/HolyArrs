@@ -331,7 +331,9 @@ func (h *Suggest) suggestLocal(r *http.Request, q, kind string, withMusic bool) 
 					}
 					row.TMDB = t.SourceIDs["tmdb"]
 				}
-				row.score = suggestScore(suggestText(t.Name, q), 0.5, row.State)
+				FillTitleView(r, h.Metadata(), &v, t.TrustedTMDB())
+				row.Name = v.Name
+				row.score = suggestScore(max(suggestText(t.Name, q), suggestText(v.Name, q)), 0.5, row.State)
 				out = append(out, row)
 			}
 		}

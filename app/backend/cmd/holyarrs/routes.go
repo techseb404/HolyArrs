@@ -166,6 +166,16 @@ func buildHandlers(s services) *handlers {
 	a.mf.AlbumNames = a.albumNames
 	a.mf.TitleView = func(ctx context.Context, t mediafiles.Title) (any, error) { return a.titleView(ctx, t) }
 	a.mf.CardArt = a.explore.Cards.Library
+	a.mf.TitleText = func(r *http.Request, ts []mediafiles.Title) func(any, mediafiles.Title) any {
+		fill := discover.SearchTextFiller(r, s.Metadata, a.explore.Cards.Library, ts)
+		return func(v any, t mediafiles.Title) any {
+			if tv, ok := v.(TitleView); ok {
+				fill(&tv, t)
+				return tv
+			}
+			return v
+		}
+	}
 	a.watchOn.Metadata = s.Metadata
 	a.signin.Store, a.signin.Metadata, a.signin.ServeArtwork = s.Store, s.Metadata, library.ServeArtwork
 	a.signin.Artwork = func() *library.ArtworkCache {

@@ -105,15 +105,21 @@ func (h *Handlers) plainLibrary(ctx context.Context, r *http.Request, q PlainQue
 		hits = slices.DeleteFunc(hits, func(x hit) bool { return x.about == 0 })
 	}
 	slices.SortStableFunc(hits, func(x, y hit) int { return cmp.Compare(y.about, x.about) })
+	if len(hits) > plainSearchMax {
+		hits = hits[:plainSearchMax]
+	}
+	found := make([]mediafiles.Title, 0, len(hits))
+	for _, x := range hits {
+		found = append(found, x.t)
+	}
+	fill := TitleTextFiller(r, h.Metadata, found)
 	views := []TitleView{}
 	for _, x := range hits {
-		if len(views) == plainSearchMax {
-			break
-		}
 		v, err := h.TitleView(ctx, x.t)
 		if err != nil {
 			return nil, err
 		}
+		fill(&v, x.t.TrustedTMDB())
 		views = append(views, v)
 	}
 	return views, nil

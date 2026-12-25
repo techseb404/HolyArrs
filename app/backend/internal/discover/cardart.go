@@ -158,7 +158,8 @@ func (c *CardArt) langsAsked() []string {
 }
 
 // libraryCardArt is Home's card pictures for Library titles, by
-// "kind:tmdb id". Titles without a pick are queued for the paced filler
+// "kind:tmdb id". Titles without a pick in the page's language show the
+// English one meanwhile and are queued for the paced filler
 // (no outside call on the request).
 func (c *CardArt) Library(r *http.Request, titles []mediafiles.Title) map[string]metadata.CardArt {
 	lang := metadata.TextLanguage(r)
@@ -173,16 +174,18 @@ func (c *CardArt) Library(r *http.Request, titles []mediafiles.Title) map[string
 	}
 	got := c.Read(r.Context(), keys, lang)
 	out := map[string]metadata.CardArt{}
+	missing := false
 	for _, k := range keys {
 		row, ok := got[CardKey(k[0], k[1], lang)]
 		if !ok {
+			missing = true
 			row, ok = got[CardKey(k[0], k[1], "en")]
 		}
 		if ok {
 			out[k[0]+":"+k[1]] = row.CardArt
 		}
 	}
-	if len(out) < len(keys) {
+	if missing {
 		c.QueueItems(context.WithoutCancel(r.Context()), items)
 	}
 	return out
@@ -206,9 +209,11 @@ func (c *CardArt) Lookup(r *http.Request, kind string, backdrops map[string]stri
 		items = append(items, engine.Item{Kind: kind, TMDBID: id, Backdrop: backdrop})
 	}
 	got := c.Read(r.Context(), keys, lang)
+	missing := false
 	for id := range backdrops {
 		row, ok := got[CardKey(kind, id, lang)]
 		if !ok {
+			missing = true
 			row, ok = got[CardKey(kind, id, "en")]
 		}
 		if ok {
@@ -219,7 +224,7 @@ func (c *CardArt) Lookup(r *http.Request, kind string, backdrops map[string]stri
 			out[id] = p
 		}
 	}
-	if len(out) < len(backdrops) {
+	if missing {
 		c.QueueItems(context.WithoutCancel(r.Context()), items)
 	}
 	return out
