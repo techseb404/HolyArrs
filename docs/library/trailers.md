@@ -62,7 +62,7 @@ One video plays at a time, muted. The sound button at the bottom right turns sou
 
 <details class="ha-more"><summary>Where a trailer comes from</summary>
 
-1. The metadata server lists the title's YouTube trailers: official trailer first, then teaser, your language before English. Clips never play.
+1. The metadata server lists the title's YouTube trailers: official trailer first, then teaser, your language before English. Clips never play. On a title page, the **Trailers** row starts with the ones in your language, your region first, and each card plays the video it names.
 2. HolyArrs reads the video's direct address from YouTube. Playing downloads nothing to keep, and HolyArrs never signs in.
 3. Your browser plays that address. When it cannot, or needs it for sound, HolyArrs passes the stream through without storing it.
 4. If that fails, the privacy-enhanced YouTube embed plays, then the moving backdrops.

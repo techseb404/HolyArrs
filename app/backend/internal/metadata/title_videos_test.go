@@ -1,0 +1,59 @@
+package metadata
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func videoKeys(vs []DetailVideo) string {
+	var out []string
+	for _, v := range vs {
+		out = append(out, v.Key)
+	}
+	return strings.Join(out, " ")
+}
+
+func TestTitleVideosReaderRegionFirst(t *testing.T) {
+	var asked string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.Path + " " + r.URL.Query().Get("append_to_response") + " " + r.URL.Query().Get("language") + " " + r.URL.Query().Get("include_video_language")
+		_, _ = w.Write([]byte(`{"videos":{"results":[
+			{"key":"english001","name":"Official Trailer","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"en","iso_3166_1":"US"},
+			{"key":"france0001","name":"Bande-annonce VF","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"FR"},
+			{"key":"teaserCA01","name":"Aperçu","site":"YouTube","type":"Teaser","official":true,"iso_639_1":"fr","iso_3166_1":"CA"},
+			{"key":"quebec0001","name":"Bande-annonce","site":"YouTube","type":"Trailer","official":false,"iso_639_1":"fr","iso_3166_1":"CA"},
+			{"key":"clip000001","name":"Extrait","site":"YouTube","type":"Clip","iso_639_1":"fr","iso_3166_1":"CA"},
+			{"key":"vimeo00001","name":"Autre","site":"Vimeo","type":"Trailer","iso_639_1":"fr","iso_3166_1":"CA"}]}}`))
+	}))
+	defer srv.Close()
+	md := newTMDB(srv, fakeCred)
+	got, err := md.TitleVideos(context.Background(), "show", "12", "fr-CA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasSuffix(asked, "/tv/12 videos fr-CA fr") {
+		t.Errorf("asked %q", asked)
+	}
+	if k := videoKeys(got); k != "quebec0001 france0001 teaserCA01" {
+		t.Errorf("order %q", k)
+	}
+	if got[0].Name != "Bande-annonce" || got[0].Country != "CA" {
+		t.Errorf("first %+v", got[0])
+	}
+	if got, _ := md.TitleVideos(context.Background(), "movie", "12", "fr"); videoKeys(got) != "france0001 quebec0001 teaserCA01" {
+		t.Errorf("a reader in France: %q", videoKeys(got))
+	}
+}
+
+func TestWithReaderVideos(t *testing.T) {
+	own := []DetailVideo{{Key: "a"}, {Key: "b"}}
+	if k := videoKeys(WithReaderVideos(own, []DetailVideo{{Key: "b"}, {Key: "c"}})); k != "a b c" {
+		t.Errorf("%q", k)
+	}
+	if n := len(WithReaderVideos(own, make([]DetailVideo, 0, 1))); n != 2 {
+		t.Errorf("%d videos", n)
+	}
+}

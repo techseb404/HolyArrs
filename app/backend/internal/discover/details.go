@@ -382,6 +382,13 @@ func (h *Handlers) metadataDetails(w http.ResponseWriter, r *http.Request) {
 		h.Cache.Put(key, Entry{At: e.At, Details: &kept})
 		metadata.KeepOnDisk(r.Context(), h.Store, key, kept)
 	}
+	if src, ok := metadata.TitleVideoerFor(r.Context(), h.Metadata); ok && !fromPlugin && metadata.TMDBCode(lang) != "en" {
+		// TMDB's answer is kept by its client; without one the page lists the
+		// English trailers.
+		if own, err := src.TitleVideos(r.Context(), kind, id, lang); err == nil && len(own) > 0 {
+			det.Videos = metadata.WithReaderVideos(own, det.Videos)
+		}
+	}
 	detailsText(&det, text, lang)
 	type collectionView struct {
 		ID    string     `json:"id"`

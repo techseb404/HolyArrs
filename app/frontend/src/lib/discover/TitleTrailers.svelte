@@ -1,11 +1,11 @@
 <script lang="ts">
-	import { appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLanguage, appLocale, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Shelf from '#lib/ui/Shelf.svelte';
 	import ArtPlaceholder from '#lib/ui/ArtPlaceholder.svelte';
 	import { sized } from '../core/tmdb-image.ts';
-	import { claimPlayer, pickTrailer, type Video } from '../core/trailer/trailer.ts';
-	import { missReason, trailerSources, videoReason, type TrailerSource } from '../core/trailer/autoplay.svelte.ts';
+	import { claimPlayer, pageTrailer, videoLanguage, type Video } from '../core/trailer/trailer.ts';
+	import { missReason, sourcesOf, trailerSources, videoReason, type TrailerSource } from '../core/trailer/autoplay.svelte.ts';
 	import { openTheater } from '../core/trailer/theater.svelte.ts';
 
 	// A title's trailers and teasers (YouTube, as TMDB lists them) as one row of small cards, main trailer first. Each card shows the video's own cover, or one of the title's backdrops when that cannot load.
@@ -26,7 +26,7 @@
 		item?: string;
 	} = $props();
 
-	const main = $derived(pickTrailer(videos));
+	const main = $derived(pageTrailer(videos, appLanguage()));
 	const list = $derived(main ? [main, ...videos.filter((v) => v.key !== main.key)] : videos);
 	const pics = $derived(art.filter((u): u is string => !!u));
 	let noCover = $state<Record<string, boolean>>({});
@@ -37,7 +37,7 @@
 	const langWord = (v: Video) => {
 		if (!v.language || v.language === 'en') return '';
 		try {
-			return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(v.language) ?? '';
+			return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(videoLanguage(v, appLanguage())) ?? '';
 		} catch {
 			return '';
 		}
@@ -51,10 +51,11 @@
 		if (busy) return;
 		busy = v.key;
 		try {
-			// The main trailer can stream straight from the server's pick; the others play in the YouTube player.
+			// The main trailer can stream straight when it is the server's pick; the others play in the YouTube player.
 			let list: TrailerSource[] = [];
 			const isMain = !!main && v.key === main.key;
 			if (isMain) list = await trailerSources(kind, tmdb, videos);
+			if (list.length) list = sourcesOf(v, list);
 			// A main trailer with no stream left plays in the YouTube player, with the server's reason shown if that refuses it too.
 			const why = isMain ? missReason(kind, tmdb) : '';
 			// When the server said none of the trailers plays here, the player says why at once.

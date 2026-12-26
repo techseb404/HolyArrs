@@ -8,6 +8,8 @@ export interface Video {
 	type: string;
 	official?: boolean;
 	language?: string;
+	/** The region of its language ("CA" for Canadian French), on the reader's own trailers. */
+	country?: string;
 }
 
 export interface Conditions {
@@ -53,6 +55,20 @@ export function pickTrailer(videos: Video[] | null | undefined, lang = 'en'): Vi
 		}
 	}
 	return best;
+}
+
+// The trailer a title page puts first. The server lists the reader's own trailers in order (their region first), so the
+// first of those wins even over an official English one.
+export function pageTrailer(videos: Video[] | null | undefined, appLang: string): Video | null {
+	const want = appLang.toLowerCase().split('-')[0];
+	const own = want === 'en' ? undefined : (videos ?? []).find((v) => v.type === 'Trailer' && v.language === want && youTubeKey.test(v.key ?? ''));
+	return own ?? pickTrailer(videos, want);
+}
+
+/** A trailer's language to name: with its region when the reader's language has one (Canada's French or France's). */
+export function videoLanguage(v: Video, appLang: string): string {
+	const [code, region] = appLang.toLowerCase().split('-');
+	return region && v.country && v.language === code ? `${v.language}-${v.country}` : (v.language ?? '');
 }
 
 // Uses the no-cookie host.

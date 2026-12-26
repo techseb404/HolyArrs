@@ -1,8 +1,9 @@
 // Autoplay setting, trailer lookups and warmed players, with the ordered sources a player tries.
 import { api, ApiError } from '../api.ts';
+import { appLanguage } from '../i18n/i18n.svelte.ts';
 import { session } from '../session.svelte.ts';
 import { minimalLook } from '../look.svelte.ts';
-import { autoplayPref, browserConditions, finePointer, mayAutoplay, pickTrailer, soundOn, type Video } from './trailer.ts';
+import { autoplayPref, browserConditions, finePointer, mayAutoplay, pageTrailer, pickTrailer, soundOn, type Video } from './trailer.ts';
 import { prefetchQueue } from './trailer-prefetch.ts';
 import type { HeroVideo } from './hero-video.ts';
 
@@ -171,7 +172,17 @@ export function clickSources(s: TrailerSource[], why: string, videos: Video[] | 
 }
 
 export async function trailerClickSources(kind: 'movie' | 'show', tmdb: string, videos: Video[] | undefined): Promise<TrailerSource[]> {
-	return clickSources(await trailerSources(kind, tmdb, videos), missReason(kind, tmdb), videos, lang());
+	const all = await trailerSources(kind, tmdb, videos);
+	// The page's first trailer in the reader's language, the same as its first card.
+	const first = pageTrailer(videos, appLanguage());
+	if (first?.language && first.language !== 'en' && appLanguage().startsWith(first.language)) return sourcesOf(first, all);
+	return clickSources(all, missReason(kind, tmdb), videos, lang());
+}
+
+// Only sources of this very video, so a card never plays another one than it names.
+export function sourcesOf(v: Video, s: TrailerSource[]): TrailerSource[] {
+	const own = s.filter((x) => x.key === v.key);
+	return own.length ? own : [{ kind: 'embed', key: v.key }];
 }
 
 export function missReason(kind: 'movie' | 'show', tmdb: string): string {
