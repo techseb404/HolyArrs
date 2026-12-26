@@ -16,6 +16,12 @@ import (
 //go:embed all:dist
 var files embed.FS
 
+// ServerLines are the English lines the server writes, by message key. Alerts
+// use them to say a line in the app language, as the pages do.
+//
+//go:embed src/lib/core/i18n/messages/en/server-lines.json
+var ServerLines []byte
+
 // Files is the built app, rooted at its folder. The build keeps most scripts
 // and styles only as brotli copies (name.br) to keep the program small. Files
 // hands them out under their plain names, unpacked.

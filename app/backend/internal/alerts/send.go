@@ -122,6 +122,14 @@ type Message struct {
 	// are added to Telegram and ntfy messages.
 	About   string
 	AskedBy []string
+	// TitleName, TitleKind and TitleTMDB name the title a message without a
+	// Library Event is about, so its lines can name it in the app language;
+	// Send reads the empty ones from TitleID.
+	TitleName, TitleKind, TitleTMDB string
+	// ownName says a person gave the title its name, which every language keeps.
+	ownName bool
+	// tmdbNumbers says the show's episodes are numbered as TMDB numbers them.
+	tmdbNumbers bool
 	// titleKind, titleTMDB and titleIMDb are read from TitleID for link
 	// buttons when the message has no Movie or Show.
 	titleKind, titleTMDB, titleIMDb string
@@ -131,26 +139,6 @@ type Message struct {
 	// pushed holds the personal Pushover keys already settled, so a new try
 	// never sends someone the same message twice.
 	pushed map[string]error
-}
-
-// Report names the problem report a message is about.
-type Report struct {
-	ID      int64  `json:"id"`
-	TitleID int64  `json:"title_id"`
-	Title   string `json:"title"`
-	Where   string `json:"where,omitempty"` // S02E03, Season 2, an album or track
-	Kind    string `json:"kind"`            // picture, sound, subtitles, wont_play, other
-	Note    string `json:"note,omitempty"`
-	Reply   string `json:"reply,omitempty"`
-}
-
-// Movie names the movie a message is about.
-type Movie struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
-	Year *int   `json:"year,omitempty"`
-	TMDB string `json:"tmdb,omitempty"`
-	IMDb string `json:"imdb,omitempty"`
 }
 
 // Errors from checking an Alert.
@@ -238,6 +226,15 @@ type Sender struct {
 	// Lang is the owner's app language for the fixed words of a message
 	// (nil or "" means English).
 	Lang func(context.Context) string
+	// Lines are the app's own lines in an app language, from its language
+	// pack (nil, or a nil answer, leaves them English).
+	Lines func(lang string) *Phrases
+	// TitleText is a title's name and description in an app language, "" for
+	// what is not known (may be nil).
+	TitleText func(ctx context.Context, kind, tmdb, lang string) (name, about string)
+	// EpisodeNames are a season's episode names in an app language, by number
+	// (may be nil).
+	EpisodeNames func(ctx context.Context, tmdb string, season int, lang string) map[int]string
 	// Pictures is the metadata server's public picture address
 	// ({server}/metadata/v1/img) for album covers and artist photos; "" sends none.
 	Pictures string
@@ -274,12 +271,21 @@ func (s *Sender) Send(ctx context.Context, m Message) error {
 		return err
 	}
 	s.fillTitle(ctx, &m)
+	var said *Message
 	var errs []error
 	for _, a := range as {
 		if !slices.Contains(a.Moments, m.Moment) {
 			continue
 		}
-		if err := s.SendOne(ctx, a, m); err != nil {
+		out := m
+		if a.Kind != "webhook" {
+			if said == nil {
+				l := s.inLanguage(ctx, m)
+				said = &l
+			}
+			out = *said
+		}
+		if err := s.SendOne(ctx, a, out); err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", a.Name, err))
 		}
 	}
@@ -319,6 +325,9 @@ func (s *Sender) SendOne(ctx context.Context, a domain.Alert, m Message) error {
 
 // TestOne sends m once, with no new tries (the Send a test button).
 func (s *Sender) TestOne(ctx context.Context, a domain.Alert, m Message) error {
+	if a.Kind != "webhook" {
+		m = s.inLanguage(ctx, m)
+	}
 	op, err := outbound.Begin(ctx, alertTarget(a))
 	if err != nil {
 		return err
@@ -785,11 +794,4 @@ func (s *Sender) emailTo(ctx context.Context, a domain.Alert, m Message, to []st
 		return fail("mail server did not say goodbye", err)
 	}
 	return nil
-}
-
-func (s *Sender) lang(ctx context.Context) string {
-	if s.Lang == nil {
-		return ""
-	}
-	return s.Lang(ctx)
 }

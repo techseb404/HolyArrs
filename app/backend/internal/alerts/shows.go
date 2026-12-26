@@ -13,6 +13,26 @@ import (
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 )
 
+// Report names the problem report a message is about.
+type Report struct {
+	ID      int64  `json:"id"`
+	TitleID int64  `json:"title_id"`
+	Title   string `json:"title"`
+	Where   string `json:"where,omitempty"` // S02E03, Season 2, an album or track
+	Kind    string `json:"kind"`            // picture, sound, subtitles, wont_play, other
+	Note    string `json:"note,omitempty"`
+	Reply   string `json:"reply,omitempty"`
+}
+
+// Movie names the movie a message is about.
+type Movie struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+	Year *int   `json:"year,omitempty"`
+	TMDB string `json:"tmdb,omitempty"`
+	IMDb string `json:"imdb,omitempty"`
+}
+
 // Show names the show a message is about.
 type Show struct {
 	ID     int64  `json:"id"`

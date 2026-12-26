@@ -307,7 +307,7 @@ func (s *Service) TellMovieFollows(ctx context.Context) (int, error) {
 			continue
 		}
 		told += len(tell)
-		msg := alerts.Message{Moment: alerts.MomentReady, Subject: text, Text: text + " and ready to watch. You followed it, so here it is.", TitleID: m.id}
+		msg := alerts.Message{Moment: alerts.MomentReady, Subject: text, Text: text + " and ready to watch. You followed it, so here it is.", TitleID: m.id, TitleName: m.name}
 		for _, p := range tell {
 			msg.People = append(msg.People, alerts.Person{Name: p.Name, Email: p.Email, DiscordID: p.DiscordID, PushoverKey: p.PushoverKey})
 		}

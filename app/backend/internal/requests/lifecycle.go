@@ -372,7 +372,8 @@ func (s *Service) tellStaff(ctx context.Context, a domain.Ask, by Person, about 
 // askMessage is an Alert message about a request, with what its picture is
 // found by.
 func askMessage(a domain.Ask, moment, subject, text string) alerts.Message {
-	m := alerts.Message{Moment: moment, Subject: subject, Text: text, Poster: a.Poster}
+	m := alerts.Message{Moment: moment, Subject: subject, Text: text, Poster: a.Poster,
+		TitleName: a.Name, TitleKind: a.Kind, TitleTMDB: a.SourceIDs["tmdb"]}
 	if a.TitleID != nil {
 		m.TitleID = *a.TitleID
 	}

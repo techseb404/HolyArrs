@@ -84,6 +84,10 @@ Paste your receiver's address into **Webhook link**. Each message is one JSON `P
 
 Below the list, **Season packs** decides what one download with many episodes sends: **One Alert for the pack**, with a line per episode, or **One Alert per episode**.
 
+### Language
+
+Alerts are written in the owner's app language, picked in **My account**. Titles and episodes use their names in that language when TMDB has them, and a title you named yourself keeps your name. Reasons and health messages come from the installed language pack, so a line the pack lacks stays in English. Webhook messages keep their English text, because programs read them.
+
 ### Reach the local network
 
 Off by default. While off, Discord Alerts go only to discord.com and other kinds only to internet servers; links to this machine or your home network are refused, even after a name lookup. Turn it on for a mail server or receiver at home. Redirects are never followed.

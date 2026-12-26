@@ -61,6 +61,7 @@ func (s *Sender) Summary(ctx context.Context, now time.Time) error {
 			}
 		}
 	}
+	lang := s.lang(ctx)
 	var in, failed tally
 	f := database.EventFilter{Kinds: []string{"import_done", "import_partly_done", "download_failed", domain.EventNeedsDecision},
 		From: since.UTC(), To: now.UTC(), Limit: 500}
@@ -73,7 +74,7 @@ func (s *Sender) Summary(ctx context.Context, now time.Time) error {
 		for _, e := range slices.Backward(events) {
 			name := e.Summary
 			if e.TitleID != nil {
-				if n := s.titleName(ctx, *e.TitleID); n != "" {
+				if n := s.titleName(ctx, *e.TitleID, lang); n != "" {
 					name = n
 				}
 			}
@@ -96,7 +97,6 @@ func (s *Sender) Summary(ctx context.Context, now time.Time) error {
 	if err != nil || len(in.names)+len(failed.names) == 0 {
 		return err
 	}
-	lang := s.lang(ctx)
 	var parts []string
 	if len(in.names) > 0 {
 		parts = append(parts, say(lang, "summary_in")+"\n"+in.lines())

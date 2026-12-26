@@ -333,6 +333,7 @@ func factText(key string, v any) string {
 // fillTitle gives a message that only names its title (a request or follow
 // message) the picture and description the Library or MusicBrainz has.
 func (s *Sender) fillTitle(ctx context.Context, m *Message) {
+	s.nameTitle(ctx, m)
 	if m.TitleID != 0 {
 		var kind, poster, about, mbid, tmdb, imdb string
 		err := s.Store.Read().QueryRowContext(ctx, `SELECT coalesce(kind, ''), coalesce(poster_url, ''), coalesce(overview, ''), coalesce(json_extract(source_ids, '$.musicbrainz'), ''),
@@ -362,6 +363,48 @@ func (s *Sender) fillTitle(ctx context.Context, m *Message) {
 	if m.Poster == "" && (m.ArtistMBID != "" || m.AlbumMBID != "") {
 		m.Poster = s.musicPicture(m.ArtistMBID, []Track{{albumMBID: m.AlbumMBID}})
 	}
+}
+
+// nameTitle fills what names the Library title m is about, so inLanguage can
+// name it in the app language.
+func (s *Sender) nameTitle(ctx context.Context, m *Message) {
+	id := m.TitleID
+	switch {
+	case m.Event != nil && m.Event.TitleID != nil:
+		id = *m.Event.TitleID
+	case id == 0 && m.Report != nil:
+		id = m.Report.TitleID
+	}
+	if id == 0 {
+		return
+	}
+	ref, ok := s.titleRef(ctx, id)
+	if !ok {
+		return
+	}
+	m.ownName, m.tmdbNumbers = ref.own, ref.source == "tmdb"
+	if m.TitleName == "" {
+		m.TitleName = ref.name
+	}
+	if m.TitleTMDB == "" {
+		m.TitleKind, m.TitleTMDB = ref.kind, ref.tmdb
+	}
+}
+
+// titleRef is how a Library title is named and found.
+type titleRef struct {
+	name, kind, tmdb, source string
+	own                      bool // a person gave it its name
+}
+
+// titleRef leaves out a show's TMDB id that is the same number as its own TVDB
+// or TVmaze id: it was copied into the wrong field and names another show.
+func (s *Sender) titleRef(ctx context.Context, id int64) (titleRef, bool) {
+	var r titleRef
+	err := s.Store.Read().QueryRowContext(ctx, `SELECT name, kind, CASE WHEN kind = 'show' AND json_extract(source_ids, '$.tmdb') IN (json_extract(source_ids, '$.tvdb'), json_extract(source_ids, '$.tvmaze')) THEN ''
+		ELSE coalesce(json_extract(source_ids, '$.tmdb'), '') END, metadata_source, custom_name IS NOT NULL
+		FROM titles WHERE id = ?`, id).Scan(&r.name, &r.kind, &r.tmdb, &r.source, &r.own)
+	return r, err == nil
 }
 
 // musicPicture is the metadata server's public picture for a music
@@ -410,9 +453,17 @@ func validMBID(id string) bool {
 	return true
 }
 
-// titleName is a Library title's name, or "" when it is gone.
-func (s *Sender) titleName(ctx context.Context, id int64) string {
-	var name string
-	_ = s.Store.Read().QueryRowContext(ctx, "SELECT name FROM titles WHERE id = ?", id).Scan(&name)
-	return name
+// titleName is a Library title's name in an app language, or "" when it is
+// gone.
+func (s *Sender) titleName(ctx context.Context, id int64, lang string) string {
+	r, ok := s.titleRef(ctx, id)
+	if !ok {
+		return ""
+	}
+	if lang = strings.ToLower(lang); s.TitleText != nil && lang != "" && lang != "en" && !r.own && r.tmdb != "" {
+		if name, _ := s.TitleText(ctx, r.kind, r.tmdb, lang); name != "" {
+			return name
+		}
+	}
+	return r.name
 }
