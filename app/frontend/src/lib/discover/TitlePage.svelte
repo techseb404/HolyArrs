@@ -56,6 +56,7 @@
 	import type { MenuItem } from '#lib/ui/Menu.svelte';
 	import HideSheet from './HideSheet.svelte';
 	import CheckReleasesSheet from './CheckReleasesSheet.svelte';
+	import { hintWord } from '#lib/ui/audio-words.ts';
 	import { chosenToast } from '#lib/mediafiles/index.ts';
 	import TitleInfoMenu from '#lib/ui/TitleInfoMenu.svelte';
 	import type { Choice, ReleaseView } from '#lib/core/types.ts';
@@ -652,6 +653,7 @@
 				{#if stars.length}<div><dt>{t('discover.titlePage.starring')}</dt><dd>{@render names(stars, 3)}</dd></div>{/if}
 				{#if d.genres.length}<div><dt>{t('discover.titlePage.genres')}</dt><dd>{d.genres.slice(0, 3).map((g) => serverWords(g)).join(', ')}</dd></div>{/if}
 				{#if info?.contentNotes.length}<div data-testid="title-content-notes"><dt>{t('discover.titlePage.contains')}</dt><dd>{info.contentNotes.join(', ')}</dd></div>{/if}
+				{#if rich?.audio && !owned}<div data-testid="title-audio-hint"><dt>{t('ui.audio.label')}</dt><dd>{hintWord(rich.audio)}</dd></div>{/if}
 				{#if network}<div><dt>{t('discover.titlePage.network')}</dt><dd>{network}</dd></div>
 				{:else if info?.studios.length}<div><dt>{t('discover.titlePage.studio')}</dt><dd>{info.studios[0]}</dd></div>{/if}
 			</dl>

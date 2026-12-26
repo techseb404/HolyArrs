@@ -116,13 +116,26 @@ func (s *Searcher) HandleCheck(ctx context.Context, r *jobs.Run) error {
 		return fmt.Errorf("pick rules %d: %w", rulesID, err)
 	}
 	c.ti, c.ver.PickRulesID, c.listing = ti, rulesID, true
+	// An audio check also asks the movie's name in the reader's language,
+	// since a dubbed copy is released under it.
+	var langs []string
+	if xs, ok := r.Job.Params["name_languages"].([]any); ok {
+		for _, x := range xs {
+			if l, ok := x.(string); ok {
+				langs = append(langs, l)
+			}
+		}
+		names, _ := wantedNames(ti, langs, "")
+		ti.Aliases = append(ti.Aliases, names...)
+		c.ti = ti
+	}
 	q := Query{Title: ti.SearchName(), IMDb: ti.SourceIDs["imdb"], Aliases: ti.SearchAliases()}
 	if ti.Year != nil {
 		q.Year = *ti.Year
 	}
 	q.TMDb, _ = strconv.Atoi(ti.SourceIDs["tmdb"])
 	q.other = s.nameAsk(ctx, ti, true)
-	s.addNames(ctx, &q, ti, nil)
+	s.addNames(ctx, &q, ti, langs)
 	q.drops = &dropTally{}
 	all, failures, answered, skipped, note, err := s.askAll(ctx, r, q, true, false, ti, 0, c.pr.Body.Tags)
 	if err != nil {

@@ -33,7 +33,11 @@ type Handlers struct {
 	Metadata metadata.Provider
 	// PartOn says whether a part of the app (Shows, Movies) is switched on.
 	PartOn func(parts.Part) bool
+	// MovieAllowed says whether the signed-in person's age limit lets them
+	// see a movie; nil lets everyone.
+	MovieAllowed func(r *http.Request, m metadata.Movie) bool
 
+	audio       audioChecks
 	handoff     handoffCodes
 	bridgeOnce  sync.Once
 	bridgeSvc   *BridgeService
@@ -74,6 +78,8 @@ func (h *Handlers) searchRoutes(m *webserver.Router) {
 	m.Handle("GET /api/v1/releases/check/{id}", webserver.PermManageLibrary, http.HandlerFunc(h.getCheck))
 	m.Handle("POST /api/v1/releases/check/{id}/pick", webserver.PermManageLibrary, http.HandlerFunc(h.pickCheck))
 	m.Handle("GET /api/v1/releases/check/{id}/files/{rid}", webserver.PermManageLibrary, http.HandlerFunc(h.checkFiles))
+	m.Handle("POST /api/v1/releases/audio", webserver.PermAsk, http.HandlerFunc(h.startAudio))
+	m.Handle("GET /api/v1/releases/audio/{tmdb}", webserver.PermAsk, http.HandlerFunc(h.getAudio))
 	m.Handle("GET /api/v1/held", webserver.PermManageLibrary, h.listState("held"))
 	m.Handle("DELETE /api/v1/held", webserver.PermManageLibrary, h.removeFrom("held", false))
 	m.Handle("DELETE /api/v1/held/{id}", webserver.PermManageLibrary, h.removeFrom("held", true))

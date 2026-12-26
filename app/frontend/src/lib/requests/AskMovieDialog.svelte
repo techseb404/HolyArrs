@@ -24,12 +24,13 @@
 <script lang="ts">
 	import { serverWords } from '#lib/core/i18n/server-words.ts';
 	// A member asks for a movie in one confirm step, so a card or result button never asks in a single click.
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLanguage, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import { api, message, ApiError } from '../core/api.ts';
 	import type { Ask } from '../core/types.ts';
 	import { askQualities } from './four-k-ready.ts';
+	import AudioCheck from './AudioCheck.svelte';
 	import QualityPills from './QualityPills.svelte';
 	import { FOUR_K, STANDARD, memberRow } from './quality-row.ts';
 	import type { QualityChoice } from './types.ts';
@@ -123,6 +124,7 @@
 	{#if picked}
 		<form id="ask-movie-title" class="sheet-form" onsubmit={ask}>
 			<p class="small muted">{theirs ? t('requests.askMovie.already', { state: serverWords(theirs.state_label) }) : t('requests.askMovie.hear')}</p>
+			{#if sheetOpen && !picked.inLibrary && appLanguage() !== 'en'}<AudioCheck tmdb={picked.tmdb} />{/if}
 			{#if row.shown}<QualityPills pills={row.pills} bind:selected={quality} bind:more={also} multi={pickMany} stacked />{/if}
 			<label class="checkline" data-testid="follow-box">
 				<input type="checkbox" bind:checked={follow} />

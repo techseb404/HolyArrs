@@ -3060,5 +3060,8 @@
 	"server.health.does-not-answer": "does not answer",
 	"server.health.does-not-answer-2": "does not answer: {d}",
 	"server.health.turned-down-the-sign-in": "turned down the sign-in",
-	"server.health.turned-down-the-sign-in-2": "turned down the sign-in: {d}"
+	"server.health.turned-down-the-sign-in-2": "turned down the sign-in: {d}",
+	"server.sources.that-is-a-lot-of-checks": "That is a lot of checks. Try again in an hour.",
+	"server.sources.the-movie-could-not-be-looked": "The movie could not be looked up. Try again in a moment.",
+	"server.sources.the-movie-s-tmdb-id-is": "the movie's TMDB id is needed"
 }

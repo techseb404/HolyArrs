@@ -14,6 +14,8 @@ Ask for a movie, show or music that is not in the Library. The owner or an admin
 
 You should see it on the Requests page as **Waiting for approval**.
 
+If you use HolyArrs in a language other than English, the request window also says whether the movie exists in it. It starts with a guess from the movie's details, then counts the copies your Indexers hold by audio language, with the dub (such as French (Canada) or Spanish (Latin America)) when their names say it. Nothing found does not mean never: you can still ask. An answer is kept for six hours.
+
 ## Ask for a show
 
 1. Find the show in **Search** and press **Ask**.

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLanguage, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { cardAction, cardTmdb, liveCard, liveCards, type ExploreCard } from '#lib/ui/title-cards.ts';
 	import AddMovieDialog from './AddMovieDialog.svelte';
 	import AddShowDialog from './AddShowDialog.svelte';
@@ -122,6 +122,8 @@
 	export async function askNow(c: ExploreCard) {
 		const tmdb = cardTmdb(c);
 		if (!tmdb || asking || (c.kind !== 'movie' && c.kind !== 'show')) return;
+		// Read in another language than English, the sheet first says whether the movie exists in it.
+		if (c.kind === 'movie' && appLanguage() !== 'en') return open(c, 'ask');
 		asking = c.key;
 		if (manyQualities((await askQualities())[c.kind])) {
 			asking = '';

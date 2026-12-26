@@ -280,5 +280,20 @@
 	"ui.settingsGroups.downloads": "Downloads",
 	"ui.settingsGroups.naming": "Files and folders",
 	"ui.settingsGroups.metadata": "Details",
-	"ui.settingsGroups.danger": "Danger"
+	"ui.settingsGroups.danger": "Danger",
+	"ui.audio.label": "Audio",
+	"ui.audio.original": "{language}: original language",
+	"ui.audio.likely": "{language} likely",
+	"ui.audio.possible": "{language} possible",
+	"ui.audio.none": "{language}: no sign of it",
+	"ui.audio.checking": "Checking which copies exist…",
+	"ui.audio.failed": "Could not check which copies exist. You can still ask.",
+	"ui.audio.copies": "Copies in {language}: {n}",
+	"ui.audio.noCopy": "No copy in {language} found",
+	"ui.audio.nothing": "No copy found for now",
+	"ui.audio.later": "One may still come out later. You can still ask.",
+	"ui.audio.count": "{language}: {n}",
+	"ui.audio.others": "Other languages: {list}",
+	"ui.audio.several": "Several languages, not named: {n}",
+	"ui.audio.unnamed": "Language not named: {n}"
 }

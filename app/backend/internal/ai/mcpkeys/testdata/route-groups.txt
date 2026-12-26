@@ -287,6 +287,7 @@ GET /api/v1/public/signin-art see
 GET /api/v1/public/signin-pic/t/p/{size}/{file} see
 GET /api/v1/public/theme-assets/{id}/{version}/{file...} see
 GET /api/v1/release-files/{id} control
+GET /api/v1/releases/audio/{tmdb} see
 GET /api/v1/releases/check/{id} see
 GET /api/v1/releases/check/{id}/files/{rid} control
 GET /api/v1/rename see
@@ -679,6 +680,7 @@ POST /api/v1/plugins/{id}/remote/signout admin
 POST /api/v1/plugins/{id}/start admin
 POST /api/v1/plugins/{id}/stop admin
 POST /api/v1/plugins/{id}/test-event admin
+POST /api/v1/releases/audio control
 POST /api/v1/releases/check control
 POST /api/v1/releases/check/{id}/pick control
 POST /api/v1/releases/name-check control
