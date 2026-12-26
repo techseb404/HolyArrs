@@ -55,9 +55,11 @@ export function audioLines(a: AudioAnswer, lang: string): AudioLines {
 	const own = a.languages.find((l) => l.language === want);
 	const rest: string[] = [];
 	const count = (code: string, n: number) => t('ui.audio.count', { language: languageWord(code), n });
-	if (own?.regions) rest.push(Object.entries(own.regions).sort((x, y) => y[1] - x[1]).map(([r, n]) => count(r, n)).join(' · '));
+	// The reader's own region first, then the most common.
+	const mine = (r: string) => Number(r.toLowerCase() === lang);
+	if (own?.regions) rest.push(Object.entries(own.regions).sort((x, y) => mine(y[0]) - mine(x[0]) || y[1] - x[1]).map(([r, n]) => count(r, n)).join(' · '));
 	const others = a.languages.filter((l) => l !== own).slice(0, MAX_OTHERS);
-	if (others.length) rest.push(t('ui.audio.others', { list: others.map((l) => count(l.language, l.count)).join(', ') }));
+	if (others.length) rest.push(t('ui.audio.others', { list: others.map((l) => `${languageWord(l.language)} ${l.count}`).join(', ') }));
 	if (a.several) rest.push(t('ui.audio.several', { n: a.several }));
 	if (a.unnamed) rest.push(t('ui.audio.unnamed', { n: a.unnamed }));
 	return { found: !!own, head: own ? t('ui.audio.copies', { language, n: own.count }) : t('ui.audio.noCopy', { language }), rest };

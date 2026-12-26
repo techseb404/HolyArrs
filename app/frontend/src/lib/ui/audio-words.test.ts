@@ -21,7 +21,7 @@ describe('audio words', () => {
 		const l = audioLines(answer({ languages: [{ language: 'en', count: 48 }, { language: 'fr', count: 14, regions: { 'fr-CA': 3, 'fr-FR': 8 } }], several: 5, unnamed: 2 }), 'fr-ca');
 		expect(l.found).toBe(true);
 		expect(l.head).toBe('Copies in French: 14');
-		expect(l.rest).toStrictEqual(['French (France): 8 · French (Canada): 3', 'Other languages: English: 48', 'Several languages, not named: 5', 'Language not named: 2']);
+		expect(l.rest).toStrictEqual(['French (Canada): 3 · French (France): 8', 'Other languages: English 48', 'Several languages, not named: 5', 'Language not named: 2']);
 	});
 	it('says when no copy names the language, and when there is no copy at all', () => {
 		expect(audioLines(answer({ languages: [{ language: 'en', count: 1 }] }), 'es-419')).toMatchObject({ found: false, head: 'No copy in Spanish found' });
