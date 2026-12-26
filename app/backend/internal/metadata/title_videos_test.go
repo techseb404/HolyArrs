@@ -17,9 +17,9 @@ func videoKeys(vs []DetailVideo) string {
 }
 
 func TestTitleVideosReaderRegionFirst(t *testing.T) {
-	var asked string
+	var asked []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked = r.URL.Path + " " + r.URL.Query().Get("append_to_response") + " " + r.URL.Query().Get("language") + " " + r.URL.Query().Get("include_video_language")
+		asked = append(asked, r.URL.Path+" "+r.URL.Query().Get("append_to_response")+" "+r.URL.Query().Get("language")+" "+r.URL.Query().Get("include_video_language"))
 		_, _ = w.Write([]byte(`{"videos":{"results":[
 			{"key":"english001","name":"Official Trailer","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"en","iso_3166_1":"US"},
 			{"key":"france0001","name":"Bande-annonce VF","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"FR"},
@@ -34,7 +34,7 @@ func TestTitleVideosReaderRegionFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(asked, "/tv/12 videos fr-CA fr-CA,fr") {
+	if len(asked) != 2 || !strings.HasSuffix(asked[0], "/tv/12 videos fr-CA fr") || !strings.HasSuffix(asked[1], "/tv/12 videos fr-CA ") {
 		t.Errorf("asked %q", asked)
 	}
 	if k := videoKeys(got); k != "quebec0001 france0001 teaserCA01" {

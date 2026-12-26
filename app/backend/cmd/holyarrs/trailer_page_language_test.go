@@ -13,27 +13,29 @@ import (
 )
 
 // readerTMDB has a movie with trailers in English and in both kinds of
-// French (21), one with English ones only (22), and one whose French list
-// cannot be read (23).
+// French (21), one with English ones only (22), one whose French list
+// cannot be read (23) and one whose Canadian list alone cannot (24).
 func readerTMDB(t *testing.T) metadata.Provider {
 	t.Helper()
 	const english = `{"key":"english0001","name":"Trailer","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"en","iso_3166_1":"US"}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		videos := english
-		if strings.Contains(r.URL.Query().Get("include_video_language"), "fr") {
-			switch r.URL.Path {
-			case "/3/movie/21":
-				// A plain "fr" is France's French alone, as TMDB answers.
-				videos = `{"key":"france00001","name":"VF","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"FR"}`
-				if strings.Contains(r.URL.Query().Get("include_video_language"), "fr-CA") {
-					videos += `,{"key":"quebec00001","name":"VFQ","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"CA"}`
-				}
-			case "/3/movie/22":
-				videos = ""
-			default:
-				w.WriteHeader(http.StatusBadRequest)
-				return
-			}
+		include, lang := r.URL.Query().Get("include_video_language"), r.URL.Query().Get("language")
+		switch {
+		case strings.Contains(include, "-") || (r.URL.Path == "/3/movie/23" && include != ""):
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		case r.URL.Path == "/3/movie/24" && include == "" && lang != "":
+			// The region's read alone fails.
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		case r.URL.Path == "/3/movie/22" && lang != "":
+			videos = ""
+		case include == "fr":
+			// A plain "fr" is France's French alone.
+			videos = `{"key":"france00001","name":"VF","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"FR"}`
+		case lang == "fr-CA":
+			videos = `{"key":"quebec00001","name":"VFQ","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"CA"}`
 		}
 		_, _ = w.Write([]byte(`{"id":21,"title":"M","videos":{"results":[` + videos + `]}}`))
 	}))
@@ -72,6 +74,9 @@ func TestTrailerPlaysThePagesFirst(t *testing.T) {
 	}
 	if k := plays("21", "en"); k != "english0001" {
 		t.Errorf("English plays %s", k)
+	}
+	if k := plays("24", "fr-ca"); k != "france00001" {
+		t.Errorf("the region cannot be read: %s", k)
 	}
 	picked = "serverPick1"
 	if k := plays("22", "fr-ca"); k != "serverPick1" || pickLang != "fr" {

@@ -23,6 +23,35 @@ func TitleVideoerFor(ctx context.Context, provider Provider) (TitleVideoer, bool
 	return v, ok
 }
 
+// tmdbVideo is a video as TMDB lists it.
+type tmdbVideo struct {
+	Key      string  `json:"key"`
+	Name     string  `json:"name"`
+	Site     string  `json:"site"`
+	Type     string  `json:"type"`
+	Official bool    `json:"official"`
+	Language *string `json:"iso_639_1"`
+	Country  *string `json:"iso_3166_1"`
+}
+
+// videosFor reads the videos of the title at path for the languages in q.
+func (t *TMDB) videosFor(ctx context.Context, path string, q url.Values) ([]tmdbVideo, error) {
+	q.Set("append_to_response", "videos")
+	b, err := t.get(ctx, path, q)
+	if err != nil {
+		return nil, err
+	}
+	var raw struct {
+		Videos struct {
+			Results []tmdbVideo `json:"results"`
+		} `json:"videos"`
+	}
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return nil, err
+	}
+	return raw.Videos.Results, nil
+}
+
 // TitleVideos reads a title's videos in the reader's language:
 // Details lists only the English ones, since TMDB gives one language when none
 // is named. Trailers come before teasers, then the reader's region (Canadian
@@ -35,35 +64,25 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 	lang = strings.ToLower(lang)
 	// The app's code, not TMDB's (nb, not no), so pages can compare it.
 	code, _, _ := strings.Cut(lang, "-")
-	// Both the region and the plain language are named: TMDB reads a plain
-	// "fr" as France's French alone and leaves Canada's out.
-	b, err := t.get(ctx, "/"+tvPath(kind)+"/"+strconv.FormatInt(n, 10),
-		url.Values{"append_to_response": {"videos"}, "language": {TMDBLanguage(lang)}, "include_video_language": {TMDBLanguage(lang) + "," + TMDBCode(lang)}})
+	path := "/" + tvPath(kind) + "/" + strconv.FormatInt(n, 10)
+	found, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}, "include_video_language": {TMDBCode(lang)}})
 	if err != nil {
 		return nil, err
 	}
-	var raw struct {
-		Videos struct {
-			Results []struct {
-				Key      string  `json:"key"`
-				Name     string  `json:"name"`
-				Site     string  `json:"site"`
-				Type     string  `json:"type"`
-				Official bool    `json:"official"`
-				Language *string `json:"iso_639_1"`
-				Country  *string `json:"iso_3166_1"`
-			} `json:"results"`
-		} `json:"videos"`
-	}
-	if err := json.Unmarshal(b, &raw); err != nil {
-		return nil, err
+	if lang != code {
+		// A plain "fr" brings France's videos alone, and a region is not
+		// taken in include_video_language, so the region's own are a second
+		// read. Without it the language's others are still listed.
+		if own, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}}); err == nil {
+			found = append(own, found...)
+		}
 	}
 	type ranked struct {
 		v    DetailVideo
 		rank int
 	}
 	var list []ranked
-	for _, v := range raw.Videos.Results {
+	for _, v := range found {
 		score := LangScore(lang, v.Language, v.Country)
 		if score == 0 || v.Site != "YouTube" || (v.Type != "Trailer" && v.Type != "Teaser") || !youTubeKey.MatchString(v.Key) {
 			continue
@@ -78,6 +97,9 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		out := DetailVideo{Key: v.Key, Name: v.Name, Type: v.Type, Official: v.Official, Language: code}
 		if v.Country != nil {
 			out.Country = strings.ToUpper(*v.Country)
+		}
+		if slices.ContainsFunc(list, func(r ranked) bool { return r.v.Key == v.Key }) {
+			continue
 		}
 		list = append(list, ranked{out, rank})
 	}
