@@ -1,6 +1,7 @@
 // The app's words in the person's language. English ships in the bundle; the others are signed language packs the server
 // installs (GET /api/v1/languages/<code>/pack), loaded when picked. Any missing line, or a pack not installed yet, shows English.
 import { to } from '#lib/core/paths.ts';
+import { withForkWords } from './fork-words.ts';
 
 export type Locale =
 	| 'en' | 'es' | 'es-419' | 'pt-br' | 'pt-pt' | 'fr' | 'de' | 'it' | 'nl' | 'sv' | 'nb' | 'da' | 'fi' | 'ru' | 'uk' | 'pl' | 'cs' | 'hu' | 'ro' | 'el'
@@ -223,7 +224,7 @@ async function use(l: Locale): Promise<void> {
 			got = await readPack(to('/api/v1/languages/es/pack'));
 			if (want !== l) return;
 		}
-		if (got) words = got;
+		if (got) words = withForkWords(l, got, en);
 		else l = 'en';
 	} else {
 		langPack.missing = null;
