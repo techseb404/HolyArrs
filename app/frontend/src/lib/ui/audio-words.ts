@@ -11,6 +11,8 @@ export interface AudioAnswer {
 	languages: { language: string; count: number; regions?: Record<string, number> }[];
 	several: number;
 	unnamed: number;
+	/** Why it failed, for people who manage the Library. */
+	reason?: string;
 }
 
 const LEVELS = ['original', 'likely', 'possible', 'none'];

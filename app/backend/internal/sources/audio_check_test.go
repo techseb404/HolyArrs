@@ -54,13 +54,19 @@ func TestAudioChecksPerPerson(t *testing.T) {
 	}
 }
 
-type audioMovies struct{ metadata.Provider }
-
-func (audioMovies) Movie(_ context.Context, id string) (metadata.Movie, error) {
-	if id != "693134" {
-		return metadata.Movie{}, metadata.ErrNotFound
-	}
-	return metadata.Movie{Name: "Dune: Part Two", Year: 2024, OriginalLanguage: "en", IDs: map[string]string{"tmdb": id}}, nil
+// audioTMDB is HolyArrs' own TMDB client on a stand-in TMDB that has one
+// movie, so the check looks movies up the way the app does.
+func audioTMDB(t *testing.T) metadata.Provider {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/3/movie/693134" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"id":693134,"imdb_id":"tt15239678","title":"Dune: Part Two","original_title":"Dune: Part Two","original_language":"en","release_date":"2024-02-27"}`))
+	}))
+	t.Cleanup(srv.Close)
+	return &metadata.TMDB{BaseURL: srv.URL + "/3", Access: func(context.Context) (string, error) { return "fake-read-value", nil }, Gap: time.Millisecond}
 }
 
 // Someone who may only ask gets counts, never a release name; the Sources are
@@ -98,7 +104,7 @@ func TestAudioCheck_Route(t *testing.T) {
 	}
 	t.Cleanup(q.Stop)
 	allowed := true
-	h := &Handlers{Store: f.s, Queue: q, Search: func() *Searcher { return sr }, Catalog: rigCatalog{}, OldApps: rigOldApps{}, Metadata: audioMovies{},
+	h := &Handlers{Store: f.s, Queue: q, Search: func() *Searcher { return sr }, Catalog: rigCatalog{}, OldApps: rigOldApps{}, Metadata: audioTMDB(t),
 		PartOn: func(parts.Part) bool { return true }, MovieAllowed: func(*http.Request, metadata.Movie) bool { return allowed }}
 	rt := webserver.NewRouter()
 	h.Routes(rt)

@@ -3,7 +3,9 @@
 	import { appLanguage, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { richMetadata } from '#lib/ui/TitleHero.svelte';
 	import { audioLines, hintWord, type AudioAnswer, type AudioHint } from '#lib/ui/audio-words.ts';
-	import { api } from '../core/api.ts';
+	import { serverWords } from '#lib/core/i18n/server-words.ts';
+	import { api, message } from '../core/api.ts';
+	import { session } from '../core/session.svelte.ts';
 
 	let { tmdb }: { tmdb: string } = $props();
 
@@ -12,6 +14,7 @@
 	let hint = $state<AudioHint | undefined>();
 	let answer = $state<AudioAnswer | null>(null);
 	let failed = $state(false);
+	let why = $state('');
 	const lines = $derived(answer?.state === 'done' ? audioLines(answer, appLanguage()) : null);
 
 	$effect(() => {
@@ -21,6 +24,7 @@
 		hint = undefined;
 		answer = null;
 		failed = false;
+		why = '';
 		const run = async () => {
 			// The details first: they also give the server the movie's name in this language, which the Sources are asked by.
 			const rich = await richMetadata(api.get, 'movie', id);
@@ -33,9 +37,16 @@
 			}
 			if (!live) return;
 			if (got.state === 'done') answer = got;
-			else failed = true;
+			else {
+				failed = true;
+				why = got.reason ?? '';
+			}
 		};
-		run().catch(() => live && (failed = true));
+		run().catch((e) => {
+			if (!live) return;
+			failed = true;
+			why = session.can('manage_library') ? message(e) : '';
+		});
 		return () => {
 			live = false;
 			clearTimeout(timer);
@@ -51,6 +62,7 @@
 	{:else}
 		{#if hint}<p class="head">{hintWord(hint)}</p>{/if}
 		<p class="small muted">{failed ? t('ui.audio.failed') : t('ui.audio.checking')}</p>
+		{#if why}<p class="small muted">{serverWords(why)}</p>{/if}
 	{/if}
 </div>
 

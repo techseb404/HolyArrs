@@ -86,7 +86,7 @@ func (h *Handlers) audioMovie(w http.ResponseWriter, r *http.Request, tmdb int64
 		webserver.Fail(w, http.StatusBadRequest, "the movie's TMDB id is needed")
 		return metadata.Movie{}, false
 	}
-	m, err := h.Metadata.Movie(r.Context(), strconv.FormatInt(tmdb, 10))
+	m, err := h.Metadata.Movie(r.Context(), "tmdb:"+strconv.FormatInt(tmdb, 10))
 	switch {
 	case errors.Is(err, metadata.ErrNotFound):
 		webserver.Fail(w, http.StatusNotFound, "not found")
@@ -125,8 +125,14 @@ func (h *Handlers) audioNow(r *http.Request, key string) audioAnswer {
 	if !ok && j.State == "done" {
 		return none // finished too long ago: check again
 	}
-	if _, unanswered := j.Result["note"]; j.State != "done" || unanswered {
+	if note, unanswered := j.Result["note"].(string); j.State != "done" || unanswered {
 		none.State = "failed"
+		if who, signed := webserver.From(r.Context()); !signed || who.Has(webserver.PermManageLibrary) {
+			none.Reason = note
+			if j.Error != nil {
+				none.Reason = j.Error.Message
+			}
+		}
 		return none
 	}
 	a := countAudio(views, time.Now().UTC())

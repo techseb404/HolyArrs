@@ -43,6 +43,9 @@ type audioAnswer struct {
 	Languages []audioCount `json:"languages"`
 	Several   int          `json:"several"`
 	Unnamed   int          `json:"unnamed"`
+	// Reason says why a check failed. It can name Sources, so only people who
+	// manage the Library get it.
+	Reason string `json:"reason,omitempty"`
 }
 
 // audioDubs are the regions of a dub a release name tags, by language.
