@@ -37,7 +37,8 @@
 	const langWord = (v: Video) => {
 		if (!v.language || v.language === 'en') return '';
 		try {
-			return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language' }).of(videoLanguage(v, appLanguage())) ?? '';
+			// Standard names, so regions read alike: French (Canada) beside French (France), not Canadian French.
+			return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language', languageDisplay: 'standard' }).of(videoLanguage(v, appLanguage())) ?? '';
 		} catch {
 			return '';
 		}
