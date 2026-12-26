@@ -33,6 +33,8 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		return nil, ErrNotFound
 	}
 	lang = strings.ToLower(lang)
+	// The app's code, not TMDB's (nb, not no), so pages can compare it.
+	code, _, _ := strings.Cut(lang, "-")
 	b, err := t.get(ctx, "/"+tvPath(kind)+"/"+strconv.FormatInt(n, 10),
 		url.Values{"append_to_response": {"videos"}, "language": {TMDBLanguage(lang)}, "include_video_language": {TMDBCode(lang)}})
 	if err != nil {
@@ -71,7 +73,7 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		if v.Official {
 			rank++
 		}
-		out := DetailVideo{Key: v.Key, Name: v.Name, Type: v.Type, Official: v.Official, Language: *v.Language}
+		out := DetailVideo{Key: v.Key, Name: v.Name, Type: v.Type, Official: v.Official, Language: code}
 		if v.Country != nil {
 			out.Country = strings.ToUpper(*v.Country)
 		}
@@ -83,6 +85,36 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		out = append(out, r.v)
 	}
 	return out, nil
+}
+
+// ReaderVideos is a title's videos as a page in lang lists them: the reader's
+// own first, then videos. An English page, or a source with no such list,
+// has videos alone.
+func ReaderVideos(ctx context.Context, provider Provider, kind, id, lang string, videos []DetailVideo) ([]DetailVideo, error) {
+	src, ok := TitleVideoerFor(ctx, provider)
+	if !ok || TMDBCode(lang) == "en" {
+		return videos, nil
+	}
+	own, err := src.TitleVideos(ctx, kind, id, lang)
+	if err != nil || len(own) == 0 {
+		return videos, err
+	}
+	return WithReaderVideos(own, videos), nil
+}
+
+// PageTrailer is the trailer a page in lang puts first: the reader's own
+// (the list has their region first), else PickTrailer's. The page itself
+// chooses the same way (pageTrailer in trailer.ts).
+func PageTrailer(videos []DetailVideo, lang string) (DetailVideo, bool) {
+	code, _, _ := strings.Cut(strings.ToLower(lang), "-")
+	if code != "en" {
+		for _, v := range videos {
+			if v.Type == "Trailer" && v.Language == code && youTubeKey.MatchString(v.Key) {
+				return v, true
+			}
+		}
+	}
+	return PickTrailer(videos, code)
 }
 
 // WithReaderVideos is videos with the reader's own first, each once and no

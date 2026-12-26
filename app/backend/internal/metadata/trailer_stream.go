@@ -261,13 +261,21 @@ func (t *Trailers) InFlight(ckey string) bool {
 	return t.flights[ckey] != nil
 }
 
-// TrailerLanguage is the two-letter language of ?language= ("de" or
-// "de-DE"; anything else is ignored) or else the first language of
-// Accept-Language ("de" from "de-DE,de;q=0.9"), so only [a-z]{2} reaches
-// the cache keys.
+// TrailerLanguage is the language of ?language= (an app language such as
+// "fr-ca", else the two letters of "de" or "de-DE"; anything else is
+// ignored), or else the app's own language when it is not English, or else
+// the first language of Accept-Language ("de" from "de-DE,de;q=0.9"), so
+// only app languages and [a-z]{2} reach the cache keys.
 func TrailerLanguage(r *http.Request) string {
-	if l := strings.TrimSpace(r.URL.Query().Get("language")); trailerLangRe.MatchString(l) {
+	l := strings.TrimSpace(r.URL.Query().Get("language"))
+	if IsTextLanguage(l) {
+		return l
+	}
+	if trailerLangRe.MatchString(l) {
 		return l[:2]
+	}
+	if l := r.Header.Get("X-HolyArrs-Language"); l != "en" && IsTextLanguage(l) {
+		return l
 	}
 	first, _, _ := strings.Cut(r.Header.Get("Accept-Language"), ",")
 	first, _, _ = strings.Cut(strings.TrimSpace(first), ";")

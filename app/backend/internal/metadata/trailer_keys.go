@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,11 +33,23 @@ type trailerBadEntry struct {
 	reason youtube.Reason
 }
 
-// Key picks the YouTube key: the metadata server's pick first (it skips
-// keys it found broken), else our own pick from TMDB's videos.
+// Key picks the YouTube key: the trailer the title page puts first in the
+// reader's language, else the metadata server's pick (it skips keys it found
+// broken), else our own pick from TMDB's videos.
 func (t *Trailers) Key(ctx context.Context, kind, id, lang string) (string, error) {
 	if k := t.KnownKey(ctx, kind, id, lang); k != "" {
 		return k, nil
+	}
+	if TMDBCode(lang) != "en" {
+		k, err := t.readerKey(ctx, kind, id, lang)
+		if err == nil && k != "" {
+			t.KeepKey(ctx, kind, id, lang, k)
+			return k, nil
+		}
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			// Not kept: the reader's trailers are asked for again next time.
+			return t.pickKey(ctx, kind, id, lang)
+		}
 	}
 	k, err := t.pickKey(ctx, kind, id, lang)
 	if err == nil && k != "" {
@@ -85,9 +98,40 @@ func (t *Trailers) KeepKey(ctx context.Context, kind, id, lang, key string) {
 	}
 }
 
+// readerKey is the key of the trailer a page in lang puts first, "" when the
+// page lists none in that language and the metadata server knows one the page
+// does not.
+func (t *Trailers) readerKey(ctx context.Context, kind, id, lang string) (string, error) {
+	if _, ok := TitleVideoerFor(ctx, t.Provider()); !ok {
+		return "", nil
+	}
+	det, err := t.details(ctx, kind, id)
+	if err != nil {
+		return "", err
+	}
+	videos, err := ReaderVideos(ctx, t.Provider(), kind, id, lang, det.Videos)
+	if err != nil {
+		return "", err
+	}
+	v, ok := PageTrailer(videos, lang)
+	if !ok {
+		return "", nil
+	}
+	if code, _, _ := strings.Cut(lang, "-"); v.Language == code {
+		return v.Key, nil
+	}
+	if pick := t.Pick(); pick != nil {
+		k, err := pick(ctx, kind, id, TMDBCode(lang))
+		if err == nil && k != "" && !slices.ContainsFunc(videos, func(x DetailVideo) bool { return x.Key == k }) {
+			return k, nil
+		}
+	}
+	return v.Key, nil
+}
+
 func (t *Trailers) pickKey(ctx context.Context, kind, id, lang string) (string, error) {
 	if pick := t.Pick(); pick != nil {
-		k, err := pick(ctx, kind, id, lang)
+		k, err := pick(ctx, kind, id, TMDBCode(lang))
 		if err == nil && k != "" {
 			return k, nil
 		}
@@ -107,7 +151,7 @@ func (t *Trailers) pickKey(ctx context.Context, kind, id, lang string) (string, 
 	if err != nil {
 		return "", err
 	}
-	v, ok := PickTrailer(det.Videos, lang)
+	v, ok := PageTrailer(det.Videos, lang)
 	if !ok {
 		return "", ErrNoTrailer
 	}
@@ -115,7 +159,7 @@ func (t *Trailers) pickKey(ctx context.Context, kind, id, lang string) (string, 
 }
 
 // moreKeys are the title's other trailers from TMDB's videos, in
-// PickTrailer's order, without first or ones marked bad: up to trailerMore
+// PageTrailer's order, without first or ones marked bad: up to trailerMore
 // to try and one more for YouTube's player.
 func (t *Trailers) moreKeys(ctx context.Context, kind, id, lang, first string, now time.Time) []string {
 	if _, ok := DiscovererFor(ctx, t.Provider()); !ok {
@@ -125,15 +169,16 @@ func (t *Trailers) moreKeys(ctx context.Context, kind, id, lang, first string, n
 	if err != nil {
 		return nil
 	}
+	videos, _ := ReaderVideos(ctx, t.Provider(), kind, id, lang, det.Videos)
 	var left []DetailVideo
-	for _, v := range det.Videos {
+	for _, v := range videos {
 		if _, bad := t.Bad(ctx, v.Key, now); v.Key != first && !bad {
 			left = append(left, v)
 		}
 	}
 	var out []string
 	for len(out) <= trailerMore {
-		v, ok := PickTrailer(left, lang)
+		v, ok := PageTrailer(left, lang)
 		if !ok {
 			break
 		}

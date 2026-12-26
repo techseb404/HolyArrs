@@ -45,7 +45,7 @@ func TrailerPassLanguages(ctx context.Context, store *database.Store, at map[str
 	slices.SortFunc(asked, func(x, y string) int { return at[y].Compare(at[x]) })
 	var out []string
 	add := func(l string) {
-		if len(out) < metadata.TrailerPassLangs && len(l) == 2 && metadata.ValidTrailerLanguage(l) && !slices.Contains(out, l) {
+		if len(out) < metadata.TrailerPassLangs && metadata.ValidTrailerLanguage(l) && !slices.Contains(out, l) {
 			out = append(out, l)
 		}
 	}
