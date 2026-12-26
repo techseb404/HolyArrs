@@ -53,6 +53,9 @@ func TestWordsKeepEnglishSlots(t *testing.T) {
 	if got := say("es-419", "in_library", "name", "Dune"); got != "Dune está en la Biblioteca" {
 		t.Errorf("es-419: %q, want Spanish", got)
 	}
+	if got := say("fr-CA", MomentDecision); got != "Décision à prendre" {
+		t.Errorf("fr-CA: %q, want its own words, not those of fr", got)
+	}
 	// Languages the app does not plan to offer, so this still holds once sv, he, pt-PT and zh-TW get alert words.
 	for _, l := range []string{"ur", "sw", "xx"} {
 		if got := say(l, "in_library", "name", "Dune"); got != "Dune is in the Library" {
