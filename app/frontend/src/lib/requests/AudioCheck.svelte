@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Tells someone about to ask for a movie whether it exists in the language they use the app in: a guess at once, then the copies the Sources hold.
+	// Tells someone about to ask for a movie, or add it, whether it exists in the language they use the app in: a guess at once, then the copies the Sources hold.
 	import { appLanguage, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import { richMetadata } from '#lib/ui/TitleHero.svelte';
 	import { audioLines, hintWord, type AudioAnswer, type AudioHint } from '#lib/ui/audio-words.ts';

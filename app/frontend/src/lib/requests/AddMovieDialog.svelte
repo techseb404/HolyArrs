@@ -1,11 +1,12 @@
 <script lang="ts">
 	import Words from '#lib/ui/Words.svelte';
-	import { t } from '#lib/core/i18n/i18n.svelte.ts';
+	import { appLanguage, t } from '#lib/core/i18n/i18n.svelte.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import TagInput from '#lib/ui/TagInput.svelte';
 	import { MetadataNotice } from '#lib/metadata/index.ts';
 	import { needsFolder, loadChoices, saveChoices, secondVersion, builtInDefaults, folderForRules, rulesFolder, gateChoices as gates, startChoices, defaultSecond, savedDefaults, saveSearchChoice, autoFolder, folderToSend, grouped, offersAuto, placeFromConflict, placeOf, followPlace, sendPlaced, chooseAfterConflict, PlaceNote, type PlaceView } from '../mediafiles/index.ts';
+	import AudioCheck from './AudioCheck.svelte';
 	import type { TitleDefaults } from '../mediafiles/index.ts';
 	import { to } from '../core/paths.ts';
 	import { api, message } from '../core/api.ts';
@@ -229,6 +230,8 @@
 	{:else if picked}
 		<form id="add-movie" class="sheet-form" onsubmit={add}>
 			{#if late}<p class="hint" role="status">{t('requests.add.defaultsLate')}</p>{/if}
+			<!-- Not after Choose a release: that person has just read the list of copies. -->
+			{#if addOpen && !choose && picked.ids.tmdb && session.can('ask') && appLanguage() !== 'en'}<AudioCheck tmdb={picked.ids.tmdb} />{/if}
 			{#if movieFolders.length === 0 && failed}
 				<p class="notice warn failed" role="alert"><span>{t('library.import.foldersFailed')}</span><Button size="sm" onclick={() => onretry?.()}>{t('discover.titleLibrary.tryAgain')}</Button></p>
 			{:else if movieFolders.length === 0 && !loaded}
