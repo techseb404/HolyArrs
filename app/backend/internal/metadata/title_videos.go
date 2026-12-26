@@ -70,9 +70,10 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		return nil, err
 	}
 	if lang != code {
-		// A plain "fr" brings France's videos alone, and a region is not
-		// taken in include_video_language, so the region's own are a second
-		// read. Without it the language's others are still listed.
+		// A plain "fr" brings France's videos alone, so the region's own are
+		// a second read. TMDB also takes "fr-CA,fr" in one, but the metadata
+		// server answered no video at all to that. Without the second read
+		// the language's others are still listed.
 		if own, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}}); err == nil {
 			found = append(own, found...)
 		}
