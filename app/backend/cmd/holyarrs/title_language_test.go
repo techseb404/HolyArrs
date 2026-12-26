@@ -121,7 +121,9 @@ func TestMetadataDetailsInPersonsLanguage(t *testing.T) {
 	if b := titleText(t, url, map[string]string{"Accept-Language": "es-MX,es;q=0.9"}); b.Name != "Once" {
 		t.Fatalf("browser Spanish %+v", b)
 	}
-	// No German text: English, and nothing asked outside again.
+	// No German text: English. The first German page asks for the German
+	// trailers, and nothing is asked outside again after that.
+	titleText(t, url, map[string]string{"X-HolyArrs-Language": "de"})
 	before := hits.Load()
 	if de := titleText(t, url, map[string]string{"X-HolyArrs-Language": "de"}); de.Name != "Eleven" || de.Overview != "English story" || de.OriginalTitle != "Once" {
 		t.Fatalf("German page %+v", de)
