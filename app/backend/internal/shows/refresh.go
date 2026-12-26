@@ -111,6 +111,7 @@ func (s *Service) refreshShow(ctx context.Context, titleID int64, switchTo strin
 		sh.Backdrop = t.Backdrop
 	}
 	s.fillFromTMDB(ctx, &sh, refused)
+	s.fillLanguage(ctx, &sh, t.Original())
 	s.applyEpisodeGroup(metadata.NoCache(ctx), t, &sh)
 	out.AltStale = sh.AltStale
 	was := t.MetadataSource

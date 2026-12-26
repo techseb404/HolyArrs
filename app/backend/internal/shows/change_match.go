@@ -48,6 +48,7 @@ func (s *Service) ChangeMatch(ctx context.Context, titleID int64, id string, by 
 	refused := copiedTMDB(sh.IDs)
 	s.fixCopiedTMDB(ctx, &sh)
 	s.fillFromTMDB(ctx, &sh, refused)
+	s.fillLanguage(ctx, &sh, "")
 	anime := s.AnimeAliases(ctx, "show", sh.IDs["tmdb"], sh.Name)
 	unlock, err := s.Store.LockFilesCtx(ctx)
 	if err != nil {

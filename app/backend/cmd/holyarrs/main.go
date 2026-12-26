@@ -460,6 +460,17 @@ func serve(ctx context.Context, c config, o runOpts) error {
 	lib.Shows = showMD
 	lib.EpisodeGroups = hosted.TMDB()
 	lib.OMDb, lib.TraktRatings = omdbSource(hosted), traktRatings(vault)
+	lib.ShowLanguage = func(ctx context.Context, tmdbID string) string {
+		d, ok := metadata.DiscovererFor(ctx, md)
+		if !ok {
+			return ""
+		}
+		x, err := d.Details(ctx, "show", tmdbID)
+		if err != nil {
+			return ""
+		}
+		return x.OriginalLanguage
+	}
 	lib.AnimeNames = func(ctx context.Context, kind, tmdbID, name string) []string {
 		by := "tmdb_tv"
 		if kind == "movie" {

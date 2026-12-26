@@ -99,6 +99,22 @@ func (s *Service) fillFromTMDB(ctx context.Context, sh *metadata.Show, refused b
 	*sh = list[0]
 }
 
+// fillLanguage gives a show its original language when its source names
+// none (TVDB and TVmaze leave it out for some shows): TMDB's, else was, the
+// one it had. Without it no language test of the Quality Rules can tell a file
+// in the original language.
+func (s *Service) fillLanguage(ctx context.Context, sh *metadata.Show, was string) {
+	if sh.OriginalLanguage != "" {
+		return
+	}
+	if id := sh.IDs["tmdb"]; s.ShowLanguage != nil && id != "" {
+		sh.OriginalLanguage = s.ShowLanguage(ctx, id)
+	}
+	if sh.OriginalLanguage == "" {
+		sh.OriginalLanguage = was
+	}
+}
+
 // fixCopiedTMDB drops such an id from an answer of another source and
 // looks the show's real TMDB id up on TMDB by its TVDB or IMDb id. TMDB's
 // own answers are left as they are.
