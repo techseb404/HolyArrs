@@ -34,7 +34,7 @@ func TestTitleVideosReaderRegionFirst(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasSuffix(asked, "/tv/12 videos fr-CA fr") {
+	if !strings.HasSuffix(asked, "/tv/12 videos fr-CA fr-CA,fr") {
 		t.Errorf("asked %q", asked)
 	}
 	if k := videoKeys(got); k != "quebec0001 france0001 teaserCA01" {

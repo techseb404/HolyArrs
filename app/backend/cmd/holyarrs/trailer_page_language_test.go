@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,11 +20,14 @@ func readerTMDB(t *testing.T) metadata.Provider {
 	const english = `{"key":"english0001","name":"Trailer","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"en","iso_3166_1":"US"}`
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		videos := english
-		if r.URL.Query().Get("include_video_language") == "fr" {
+		if strings.Contains(r.URL.Query().Get("include_video_language"), "fr") {
 			switch r.URL.Path {
 			case "/3/movie/21":
-				videos = `{"key":"france00001","name":"VF","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"FR"},
-					{"key":"quebec00001","name":"VFQ","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"CA"}`
+				// A plain "fr" is France's French alone, as TMDB answers.
+				videos = `{"key":"france00001","name":"VF","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"FR"}`
+				if strings.Contains(r.URL.Query().Get("include_video_language"), "fr-CA") {
+					videos += `,{"key":"quebec00001","name":"VFQ","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"CA"}`
+				}
 			case "/3/movie/22":
 				videos = ""
 			default:
@@ -78,6 +82,22 @@ func TestTrailerPlaysThePagesFirst(t *testing.T) {
 	}
 	if k := a.Trailers().KnownKey(context.Background(), "movie", "23", "fr-ca"); k != "" {
 		t.Errorf("a pick made without the reader's list is kept: %s", k)
+	}
+	// The page lists another first than the one kept: the kept one follows.
+	a.Trailers().KeepKey(context.Background(), "movie", "21", "fr-ca", "france00001")
+	trDo(t, "GET", srv.URL+"/api/v1/metadata/movie/21", "", 200)
+	if k := a.Trailers().KnownKey(context.Background(), "movie", "21", "fr-ca"); k != "france00001" {
+		t.Errorf("an English page changed the French trailer to %s", k)
+	}
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/v1/metadata/movie/21", http.NoBody)
+	req.Header.Set("X-HolyArrs-Language", "fr-ca")
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if k := a.Trailers().KnownKey(context.Background(), "movie", "21", "fr-ca"); k != "quebec00001" {
+		t.Errorf("kept %s after the page (%d)", k, resp.StatusCode)
 	}
 	// The region's trailer will not play: the next in the reader's language.
 	yt.set("quebec00001", "unavailable")

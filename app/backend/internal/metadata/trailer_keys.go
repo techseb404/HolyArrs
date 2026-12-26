@@ -129,6 +129,20 @@ func (t *Trailers) readerKey(ctx context.Context, kind, id, lang string) (string
 	return v.Key, nil
 }
 
+// PageKey corrects a kept key once a title page lists another trailer first
+// in the reader's language (one added to TMDB since); a title with no kept
+// key is left to the next lookup.
+func (t *Trailers) PageKey(ctx context.Context, kind, id, lang string, videos []DetailVideo) {
+	code, _, _ := strings.Cut(lang, "-")
+	v, ok := PageTrailer(videos, lang)
+	if !ok || code == "en" || v.Language != code {
+		return
+	}
+	if k := t.KnownKey(ctx, kind, id, lang); k != "" && k != v.Key {
+		t.KeepKey(ctx, kind, id, lang, v.Key)
+	}
+}
+
 func (t *Trailers) pickKey(ctx context.Context, kind, id, lang string) (string, error) {
 	if pick := t.Pick(); pick != nil {
 		k, err := pick(ctx, kind, id, TMDBCode(lang))

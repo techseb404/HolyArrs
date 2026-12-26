@@ -35,8 +35,10 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 	lang = strings.ToLower(lang)
 	// The app's code, not TMDB's (nb, not no), so pages can compare it.
 	code, _, _ := strings.Cut(lang, "-")
+	// Both the region and the plain language are named: TMDB reads a plain
+	// "fr" as France's French alone and leaves Canada's out.
 	b, err := t.get(ctx, "/"+tvPath(kind)+"/"+strconv.FormatInt(n, 10),
-		url.Values{"append_to_response": {"videos"}, "language": {TMDBLanguage(lang)}, "include_video_language": {TMDBCode(lang)}})
+		url.Values{"append_to_response": {"videos"}, "language": {TMDBLanguage(lang)}, "include_video_language": {TMDBLanguage(lang) + "," + TMDBCode(lang)}})
 	if err != nil {
 		return nil, err
 	}

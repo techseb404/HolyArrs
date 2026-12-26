@@ -386,6 +386,9 @@ func (h *Handlers) metadataDetails(w http.ResponseWriter, r *http.Request) {
 		// TMDB's answer is kept by its client; without one the page lists the
 		// English trailers.
 		det.Videos, _ = metadata.ReaderVideos(r.Context(), h.Metadata, kind, id, lang, det.Videos)
+		if h.PageTrailer != nil {
+			h.PageTrailer(r.Context(), kind, id, lang, det.Videos)
+		}
 	}
 	detailsText(&det, text, lang)
 	type collectionView struct {

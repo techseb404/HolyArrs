@@ -54,6 +54,9 @@ type Deps struct {
 	// hero); TrailersNow looks the hero's trailers up now, in the background.
 	FillCardArtNow func(r *http.Request, items []ItemView)
 	TrailersNow    func(lang string, titles [][2]string)
+	// PageTrailer is told the trailers a title page lists, so the kept
+	// trailer follows the page's first (nil: not kept).
+	PageTrailer    func(ctx context.Context, kind, id, lang string, videos []metadata.DetailVideo)
 	QueueCardItems func(ctx context.Context, items []engine.Item)
 	// ServiceTop gives the metadata server's per-service top list reader
 	// (nil when there is none); ServiceTopCache and WatchOn are api's caches.
