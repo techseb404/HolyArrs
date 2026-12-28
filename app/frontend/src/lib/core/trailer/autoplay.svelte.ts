@@ -1,8 +1,9 @@
 // Autoplay setting, trailer lookups and warmed players, with the ordered sources a player tries.
 import { api, ApiError } from '../api.ts';
+import { appLanguage } from '../i18n/i18n.svelte.ts';
 import { session } from '../session.svelte.ts';
 import { minimalLook } from '../look.svelte.ts';
-import { autoplayPref, browserConditions, finePointer, mayAutoplay, pickTrailer, soundOn, type Video } from './trailer.ts';
+import { autoplayPref, browserConditions, finePointer, mayAutoplay, pageTrailer, soundOn, type Video } from './trailer.ts';
 import { prefetchQueue } from './trailer-prefetch.ts';
 import type { HeroVideo } from './hero-video.ts';
 
@@ -163,7 +164,7 @@ export async function trailerSources(kind: 'movie' | 'show', tmdb: string, video
 // A Trailer button must never do nothing: with no source left it opens the player, which says why.
 export function clickSources(s: TrailerSource[], why: string, videos: Video[] | undefined, language: string): TrailerSource[] {
 	if (s.length) return s;
-	const v = pickTrailer(videos, language);
+	const v = pageTrailer(videos, language);
 	if (!v) return [];
 	// A reason about the video means it will not play here, so say so at once instead of loading YouTube's refusal.
 	if (videoReason(why)) return [{ kind: 'embed', key: v.key, why, told: true }];
@@ -171,7 +172,17 @@ export function clickSources(s: TrailerSource[], why: string, videos: Video[] | 
 }
 
 export async function trailerClickSources(kind: 'movie' | 'show', tmdb: string, videos: Video[] | undefined): Promise<TrailerSource[]> {
-	return clickSources(await trailerSources(kind, tmdb, videos), missReason(kind, tmdb), videos, lang());
+	const all = await trailerSources(kind, tmdb, videos);
+	// The page's first trailer in the reader's language, the same as its first card.
+	const first = pageTrailer(videos, appLanguage());
+	if (first?.language && first.language !== 'en' && appLanguage().startsWith(first.language)) return sourcesOf(first, all);
+	return clickSources(all, missReason(kind, tmdb), videos, lang());
+}
+
+// Only sources of this very video, so a card never plays another one than it names.
+export function sourcesOf(v: Video, s: TrailerSource[]): TrailerSource[] {
+	const own = s.filter((x) => x.key === v.key);
+	return own.length ? own : [{ kind: 'embed', key: v.key }];
 }
 
 export function missReason(kind: 'movie' | 'show', tmdb: string): string {
@@ -186,7 +197,7 @@ export function videoReason(why: string | undefined): boolean {
 export function embedKey(miss: TrailerMiss | undefined, videos: Video[] | undefined, language: string): string | undefined {
 	if (miss?.key) return miss.key;
 	if (miss && VIDEO_REASONS.has(miss.reason)) return undefined;
-	return pickTrailer(videos, language)?.key;
+	return pageTrailer(videos, language)?.key;
 }
 
 // Direct comes first: muted and no server bandwidth. Relay is the fallback when direct is refused,
@@ -347,7 +358,10 @@ function watchId(el: Element, id: string): () => void {
 	};
 }
 
+// The app's own language, so the server plays the trailer the title page names. The app in English follows the browser.
 function lang(): string {
+	const app = appLanguage();
+	if (app !== 'en') return app;
 	return (typeof navigator !== 'undefined' ? navigator.language : 'en').split('-')[0] || 'en';
 }
 

@@ -73,7 +73,10 @@ func (a *handlers) newDiscover() *discover.Handlers {
 			cards.FillNow(r, items, discover.HeroArtMax, discover.HeroArtWait)
 		},
 		TrailersNow: a.heroTrailersNow,
-		ServiceTop:  func() discover.ServiceTopFetch { return a.s.ServiceTop }, ServiceTopCache: &a.serviceTop, WatchOn: &a.watchOn, FillTrailerKeys: a.fillTrailerKeys,
+		PageTrailer: func(ctx context.Context, kind, id, lang string, videos []metadata.DetailVideo) {
+			a.trailers.PageKey(ctx, kind, id, lang, videos)
+		},
+		ServiceTop: func() discover.ServiceTopFetch { return a.s.ServiceTop }, ServiceTopCache: &a.serviceTop, WatchOn: &a.watchOn, FillTrailerKeys: a.fillTrailerKeys,
 		KidKnownFor: a.kidKnownFor, LibraryMovieAllowed: a.libraryMovieAllowed,
 		LiveSource: func(ctx context.Context) discover.Lister { return a.disc.LiveExplore(ctx) },
 		TitleView:  a.titleView, KidMovies: a.kidMovies,

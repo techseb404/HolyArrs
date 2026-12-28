@@ -292,7 +292,7 @@ func (t *Trailers) Note(lang string, titles [][2]string) {
 	// making room for a new one in the same call never drops one of them.
 	var fresh []string
 	for _, ti := range titles {
-		if (ti[0] != "movie" && ti[0] != "show") || !DigitsOnly(ti[1]) || !trailerLangRe.MatchString(lang) {
+		if (ti[0] != "movie" && ti[0] != "show") || !DigitsOnly(ti[1]) || !ValidTrailerLanguage(lang) {
 			continue
 		}
 		k := ti[0] + "|" + ti[1] + "|" + lang
@@ -393,4 +393,6 @@ func (t *Trailers) PassDue(ctx context.Context, ckey string, now time.Time) (due
 }
 
 // ValidTrailerLanguage says whether l is a language the pass may cover.
-func ValidTrailerLanguage(l string) bool { return trailerLangRe.MatchString(l) }
+func ValidTrailerLanguage(l string) bool {
+	return IsTextLanguage(l) || (len(l) == 2 && trailerLangRe.MatchString(l))
+}

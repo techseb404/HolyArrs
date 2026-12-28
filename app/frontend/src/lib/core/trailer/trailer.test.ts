@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { claimPlayer, dwell, embedUrl, heroPictures, mayAutoplay, pickTrailer, placeCard, playingWord, type Video } from './trailer.ts';
+import { claimPlayer, dwell, embedUrl, heroPictures, mayAutoplay, pageTrailer, pickTrailer, placeCard, playingWord, videoLanguage, type Video } from './trailer.ts';
 
 const vs: Video[] = [
 	{ key: 'teaserEN01', type: 'Teaser', official: true, language: 'en' },
@@ -18,6 +18,25 @@ describe('pickTrailer', () => {
 		expect(pickTrailer(vs.slice(0, 1))?.key).toBe('teaserEN01');
 		expect(pickTrailer([{ key: 'clip123456', type: 'Clip' }, { key: 'bad key!', type: 'Trailer' }])).toBeNull();
 		expect(pickTrailer(undefined)).toBeNull();
+	});
+});
+
+describe('pageTrailer', () => {
+	const own: Video[] = [
+		{ key: 'quebec0001', type: 'Trailer', official: false, language: 'fr', country: 'CA' },
+		{ key: 'france0001', type: 'Trailer', official: true, language: 'fr', country: 'FR' }
+	];
+	it("puts the reader's own first, in the server's order", () => {
+		expect(pageTrailer([...own, ...vs], 'fr-ca')?.key).toBe('quebec0001');
+		expect(pageTrailer(vs, 'fr-ca')?.key).toBe('officialEN1');
+		expect(pageTrailer(vs, 'en')?.key).toBe('officialEN1');
+		expect(pageTrailer(undefined, 'fr-ca')).toBeNull();
+	});
+	it('names the region only for a language that has one', () => {
+		expect(videoLanguage(own[0], 'fr-ca')).toBe('fr-CA');
+		expect(videoLanguage(own[1], 'fr-ca')).toBe('fr-FR');
+		expect(videoLanguage(own[1], 'fr')).toBe('fr');
+		expect(videoLanguage(vs[2], 'fr-ca')).toBe('en');
 	});
 });
 

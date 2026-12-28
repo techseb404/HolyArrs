@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clickSources, embedKey, hasSound, onUnmute, playable, sourcesFor, type TrailerSource } from './autoplay.svelte.ts';
+import { clickSources, embedKey, hasSound, onUnmute, playable, sourcesFor, sourcesOf, type TrailerSource } from './autoplay.svelte.ts';
 
 describe('playable', () => {
 	const hls = { type: 'hls' as const, url: 'https://manifest.googlevideo.com/api/manifest/hls_variant/x', mp4_url: 'https://rr1.googlevideo.com/videoplayback?itag=18' };
@@ -101,5 +101,17 @@ describe('clickSources', () => {
 	it('stays empty with no trailer at all', () => {
 		expect(clickSources([], 'unavailable', [], 'en')).toEqual([]);
 		expect(clickSources([], 'unavailable', undefined, 'en')).toEqual([]);
+	});
+});
+
+describe('sourcesOf', () => {
+	const card = { key: 'quebec0001', type: 'Trailer', language: 'fr', country: 'CA' };
+	const url = 'https://rr1.googlevideo.com/videoplayback?itag=18';
+	it("streams the server's pick when it is the card's video", () => {
+		const s: TrailerSource[] = [{ kind: 'direct', url, key: 'quebec0001', audio: true }, { kind: 'embed', key: 'quebec0001' }];
+		expect(sourcesOf(card, s)).toStrictEqual(s);
+	});
+	it('plays the video the card names when the server picked another', () => {
+		expect(sourcesOf(card, [{ kind: 'direct', url, key: 'france0001', audio: true }])).toStrictEqual([{ kind: 'embed', key: 'quebec0001' }]);
 	});
 });
