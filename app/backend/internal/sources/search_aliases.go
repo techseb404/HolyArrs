@@ -105,15 +105,18 @@ func wantedNames(ti mediafiles.Title, langs []string, titleLang string) (names [
 	return names, english
 }
 
-// titleLanguage is the title language set in naming ("" when unset or
-// unreadable).
-func (s *Searcher) titleLanguage(ctx context.Context) string {
+// titleLanguage is the title language set in naming for a kind of title (""
+// when unset or unreadable).
+func (s *Searcher) titleLanguage(ctx context.Context, kind string) string {
 	if s.Store == nil {
 		return ""
 	}
 	ns, err := mediafiles.ReadNaming(ctx, s.Store.Read())
 	if err != nil {
 		return ""
+	}
+	if kind == "show" {
+		ns = ns.For(mediafiles.PartShows)
 	}
 	return ns.TitleLanguage
 }
@@ -144,7 +147,7 @@ func withWanted(q *Query, wanted []string, english bool) {
 // addNames puts the names a search of the title asks first into q: the
 // wanted-language names and the original name.
 func (s *Searcher) addNames(ctx context.Context, q *Query, ti mediafiles.Title, langs []string) {
-	wanted, english := wantedNames(ti, langs, s.titleLanguage(ctx))
+	wanted, english := wantedNames(ti, langs, s.titleLanguage(ctx, ti.Kind))
 	withWanted(q, wanted, english)
 	withOriginalName(q, originalName(ti), english)
 }
