@@ -175,6 +175,7 @@ var ownPhrases = map[string]*Phrases{"fr-ca": NewPhrases(map[string]string{
 	// The lines under the first one.
 	"reason: {reason}":         "Raison : {reason}",
 	"release: {release}":       "Fichier : {release}",
+	"version: {version}":       "Version : {version}",
 	"downloader: {downloader}": "Téléchargeur : {downloader}",
 	"save_path: {path}":        "Dossier : {path}",
 	"from: {path}":             "Provenance : {path}",

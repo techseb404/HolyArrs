@@ -136,6 +136,8 @@ type Message struct {
 	// head is the word a Library moment's subject starts with ("" is the
 	// moment's own word; an import that replaced a file says Upgraded).
 	head string
+	// placed is the picture and copy of the files an import message is about.
+	placed placed
 	// pushed holds the personal Pushover keys already settled, so a new try
 	// never sends someone the same message twice.
 	pushed map[string]error

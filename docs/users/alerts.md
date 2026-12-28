@@ -70,7 +70,7 @@ Paste your receiver's address into **Webhook link**. Each message is one JSON `P
 | **Sent to download** | Staff | A release went to a downloader |
 | **Downloaded** | Staff | The downloader finished a download. The import comes next |
 | **Download failed** | Staff | A download failed and its release was turned down |
-| **In the Library** | Staff | Files were placed, including a better copy |
+| **In the Library** | Staff | Files were placed, including a better copy. It gives their quality (4K, 1080p), and the Version when the title has more than one |
 | **Renamed** | Staff | Files got new names |
 | **Added** | Staff | A title was added by hand, from a list or from a request |
 | **Deleted** | Staff | A movie, show, season or episodes left the Library |
@@ -164,7 +164,7 @@ The import that follows:
 {
   "moment": "import",
   "event_kind": "import_done",
-  "subject": "In the Library: Arrival (2016)",
+  "subject": "In the Library: Arrival (2016) · 1080p",
   "text": "Import done: 1 placed by hardlink\nfrom: Arrival.2016.1080p.WEB",
   "at": "2025-01-01T18:04:11Z",
   "movie": { "id": 12, "name": "Arrival", "year": 2016, "tmdb": "329865", "imdb": "tt2543164" },

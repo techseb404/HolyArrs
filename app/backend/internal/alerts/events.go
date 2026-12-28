@@ -90,6 +90,11 @@ func (s *Sender) MessageFor(ctx context.Context, e domain.Event) (Message, bool)
 			m.Text += "\n" + lines
 		}
 	}
+	if moment == MomentImport && name != "" && m.Artist == nil {
+		m.placed = placedIn(ctx, s.Store.Read(), slotIDsOf(ctx, s.Store.Read(), e))
+		name += m.placed.tail()
+		m.Text += m.placed.copyLine()
+	}
 	switch {
 	case moment == MomentHealth && e.Kind == domain.EventHealthRecovered:
 		m.Subject = say(m.lang, "health_fixed")
@@ -218,15 +223,15 @@ func (s *Sender) MessagesFor(ctx context.Context, e domain.Event) []Message {
 	for _, ep := range eps {
 		one := m
 		one.Episodes = []Episode{ep}
-		one.Subject = m.headWord() + ": " + m.Show.Name + " " + ep.Label()
-		one.Text = say(m.lang, "in_library", "name", strings.TrimSpace(ep.Label()+" "+ep.Name))
+		one.Subject = m.headWord() + ": " + m.Show.Name + " " + ep.Label() + m.placed.tail(ep)
+		one.Text = say(m.lang, "in_library", "name", strings.TrimSpace(ep.Label()+" "+ep.Name)) + m.placed.copyLine()
 		out = append(out, one)
 	}
 	if len(rest) > 0 {
 		sum := m
 		sum.Episodes = rest
-		sum.Subject = m.headWord() + ": " + m.Show.Name + " " + episodeWordsIn(m.lang, rest)
-		sum.Text = say(m.lang, "more_episodes", "n", strconv.Itoa(len(rest))) + "\n" + episodeLines(rest)
+		sum.Subject = m.headWord() + ": " + m.Show.Name + " " + episodeWordsIn(m.lang, rest) + m.placed.tail(rest...)
+		sum.Text = say(m.lang, "more_episodes", "n", strconv.Itoa(len(rest))) + "\n" + episodeLines(rest) + m.placed.copyLine()
 		out = append(out, sum)
 	}
 	return out
