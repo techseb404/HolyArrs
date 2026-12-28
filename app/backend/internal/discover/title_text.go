@@ -176,9 +176,7 @@ func seasonText(eps []metadata.DetailEpisode, texts map[int]metadata.TitleText) 
 	out := append([]metadata.DetailEpisode(nil), eps...)
 	for i := range out {
 		x := texts[out[i].Number]
-		if x.Name != "" {
-			out[i].Name = x.Name
-		}
+		out[i].Name = metadata.EpisodeName(out[i].Name, x.Name, out[i].Number)
 		if x.Overview != "" {
 			out[i].Overview = x.Overview
 		}

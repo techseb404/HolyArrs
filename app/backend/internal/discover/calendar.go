@@ -218,7 +218,7 @@ func (h *Handlers) localEpisodeNames(r *http.Request, rows []calendarRow) {
 		case a := <-got:
 			for _, i := range wanted[a.k] {
 				if n := a.texts[*rows[i].Episode].Name; n != "" {
-					rows[i].EpisodeName = n
+					rows[i].EpisodeName = metadata.EpisodeName(rows[i].EpisodeName, n, *rows[i].Episode)
 				}
 			}
 		case <-timer.C:

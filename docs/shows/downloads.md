@@ -157,7 +157,7 @@ Fix: none needed. Watch an episode or press **Get the next 2 episodes**.
 | Air day | Dashes: `2026-03-14` | You prefer dots or spaces. |
 | Digits in a running number | 3: `007` | Short numbers need more leading zeros. |
 
-`{episode}` gives `S01E02`, or `S01E02-E03` for a file with several episodes. `{episode_title}` joins several names with `+`. The examples under each pattern change as you type.
+`{episode}` gives `S01E02`, or `S01E02-E03` for a file with several episodes. `{episode_title}` joins several names with `+`. It follows the name language. Where TMDB has no Canadian French or Latin American Spanish episode name, the French or Spanish one is used, then the name the episode already has. The examples under each pattern change as you type.
 
 The same page sets the free space an import must leave (default and minimum 100 MB) and the holding days (default 7). 0 holding days never removes replaced files. **Deleted episodes** says what happens to an episode whose file a rescan finds deleted from disk: by default it is left as it is; **Stop looking for them** turns its Keep up to date off; **Look for them again** makes it wanted again.
 

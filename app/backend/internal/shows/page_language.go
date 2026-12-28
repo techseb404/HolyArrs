@@ -138,9 +138,7 @@ func localizeEpisodes(ctx context.Context, md metadata.Provider, r *http.Request
 	names := seasonNames(ctx, md, tmdbID, lang, seasons)
 	for i := range vs {
 		s, e := vs[i].tmdbNumbers()
-		if n := names[[2]int{s, e}]; n != "" {
-			vs[i].Name = n
-		}
+		vs[i].Name = metadata.EpisodeName(vs[i].Name, names[[2]int{s, e}], e)
 	}
 }
 
@@ -212,13 +210,13 @@ func (p *EventPage) localizeTitles(ctx context.Context, md metadata.Provider, la
 	wg.Wait()
 	for id, s := range p.slots {
 		if n := names[s.title][[2]int{s.line.Season, s.line.Episode}]; n != "" && !s.isTrack {
-			s.line.Name = n
+			s.line.Name = metadata.EpisodeName(s.line.Name, n, s.line.Episode)
 			p.slots[id] = s
 		}
 	}
 	for id, l := range p.items {
 		if n := names[p.itemTitle[id]][[2]int{l.Season, l.Episode}]; n != "" {
-			l.Name = n
+			l.Name = metadata.EpisodeName(l.Name, n, l.Episode)
 			p.items[id] = l
 		}
 	}

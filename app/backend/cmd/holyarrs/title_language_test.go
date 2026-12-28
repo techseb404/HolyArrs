@@ -362,7 +362,7 @@ func TestMetadataSeasonInPersonsLanguage(t *testing.T) {
 		return e.Episodes
 	}
 	es := read(map[string]string{"X-HolyArrs-Language": "es"})
-	if len(es) != 2 || es[0].Name != "Piloto" || es[0].Overview != "Empieza" || es[0].Runtime != 42 || es[1].Name != "Episodio 2" || es[1].Overview != "It goes on" {
+	if len(es) != 2 || es[0].Name != "Piloto" || es[0].Overview != "Empieza" || es[0].Runtime != 42 || es[1].Name != "Two" || es[1].Overview != "It goes on" {
 		t.Fatalf("Spanish season %+v", es)
 	}
 	if en := read(nil); en[0].Name != "Pilot" || en[0].Overview != "It starts" {
