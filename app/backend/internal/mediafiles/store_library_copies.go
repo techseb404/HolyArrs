@@ -85,7 +85,7 @@ func libraryCopyWhere(query string) (string, []any, error) {
 	terms := words[:0]
 	for _, word := range words {
 		if strings.ContainsFunc(word, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) {
-			terms = append(terms, `"`+word+`"*`)
+			terms = append(terms, searchTerm(word))
 		}
 	}
 	if len(terms) > 16 {
