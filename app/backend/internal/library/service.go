@@ -73,6 +73,9 @@ type Service struct {
 	// so Library search and release matching find them; nil or none: no
 	// aliases.
 	AnimeNames func(ctx context.Context, kind, tmdbID, name string) []string
+	// ShowLanguage is a show's original language on TMDB by its TMDB id, ""
+	// when not known; nil asks nothing.
+	ShowLanguage func(ctx context.Context, tmdbID string) string
 	// EpisodeGroups reads TMDB's other episode orders; nil offers none.
 	EpisodeGroups metadata.EpisodeGroupSource
 	// OMDb reads IMDb, Rotten Tomatoes and Metacritic scores with the
