@@ -60,6 +60,51 @@ func TestCheckFiles_ReadsAnUnchangedFileAgain(t *testing.T) {
 	}
 }
 
+// A file another app changed is found by the path that app gives, whatever
+// root it sees the disk under, and its new size is stored.
+func TestCheckFiles_ByPathStoresTheNewSize(t *testing.T) {
+	ctx := context.Background()
+	s := open(t)
+	lf := addFolder(t, s)
+	id, err := AddMovie(ctx, s, dune, AddOptions{}, nil, now, domain.System)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel := versionsOf(t, s, id)[0].FolderName + "/Dune.Part.Two.2024.1080p.WEB-DL.mkv"
+	full := filepath.Join(lf.Path, filepath.FromSlash(rel))
+	writeInspectionMP4(t, full)
+	_, _, f := currentCriteriaCopy(t, s, id, map[string]any{"inspection_status": "partial", "inspection_size": 999999, "inspection_modified": "1"}, false)
+	if err := s.Write(ctx, func(tx *sql.Tx) error {
+		_, err := tx.Exec("UPDATE files SET relative_path = ?, size = 999999 WHERE id = ?", rel, f.ID)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	svc := &Service{Store: s, Now: func() time.Time { return now }}
+	for p, want := range map[string]int{
+		full:                     1,
+		"D:/Media/Movies/" + rel: 1,
+		`\\nas\media\` + strings.ReplaceAll(strings.ToUpper(rel), "/", `\`): 1,
+		"D:/Media/Movies/Other (2024)/" + filepath.Base(rel):                0,
+		"D:/Media/Movies/" + rel + ".tmp":                                   0,
+		"/":                                                                 0,
+	} {
+		if ids, err := svc.filesAtPath(ctx, p); err != nil || len(ids) != want || want == 1 && ids[0] != f.ID {
+			t.Errorf("%s: %v %v", p, ids, err)
+		}
+	}
+	fi, err := os.Stat(full)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.CheckFiles(ctx, []int64{f.ID}, domain.System); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Get(ctx, s.Read(), "files", f.ID, &f); err != nil || f.Size != fi.Size() || f.Quality.Codec != "h265" {
+		t.Fatalf("size %d, want %d; codec %q; %v", f.Size, fi.Size(), f.Quality.Codec, err)
+	}
+}
+
 // A link out of the Library folder is not followed.
 func TestLibraryFile_StaysInside(t *testing.T) {
 	root, out := t.TempDir(), filepath.Join(t.TempDir(), "x.flac")

@@ -36,6 +36,12 @@ func TestLibraryStatsAndWatchHistoryOverHTTP(t *testing.T) {
 		t.Fatalf("check %s", b)
 	}
 	r.owner.call("POST", check, `{"file_ids":[]}`, 400)
+	if b := r.owner.call("POST", check, `{"path":"D:/Media/Movies/No Such (2020)/No Such.mkv"}`, 200); string(b) != `{"files":[]}`+"\n" {
+		t.Fatalf("check by path %s", b)
+	}
+	r.owner.call("POST", check, `{"path":" "}`, 400)
+	r.owner.call("POST", check, `{"path":"a.mkv","file_ids":[1]}`, 400)
+	r.ana.call("POST", check, `{"path":"a.mkv"}`, 403)
 	r.ana.call("POST", check, `{"file_ids":[1]}`, 403)
 	r.ana.call("GET", "/api/v1/library/stats", "", 403)
 	r.ana.call("GET", "/api/v1/library/stats/watched", "", 403)
