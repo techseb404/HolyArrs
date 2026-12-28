@@ -207,6 +207,13 @@ func UpgradesOverServer(ctx context.Context, q database.Querier, titleID int64) 
 	return err == nil
 }
 
+// DefaultRulesID is the id of DefaultRules' Pick rules.
+func DefaultRulesID(ctx context.Context, q database.Querier, kind string) (id int64, err error) {
+	err = q.QueryRowContext(ctx, `SELECT COALESCE((SELECT default_pick_rules_id FROM library_folders WHERE kind = ? ORDER BY id LIMIT 1),
+		(SELECT id FROM pick_rules WHERE name = ?), (SELECT min(id) FROM pick_rules))`, kind, GoodEverydayName).Scan(&id)
+	return id, err
+}
+
 // DefaultRules are the Pick rules a new movie or show gets when none are
 // chosen: its first Library folder's, else the everyday rules.
 func DefaultRules(ctx context.Context, q database.Querier, kind string) (PickRulesBody, error) {

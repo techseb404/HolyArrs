@@ -857,6 +857,8 @@ The Auth column is the permission a caller needs, as pinned in the snapshot. The
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
+| POST | `/api/v1/releases/audio` | ask |  |
+| GET | `/api/v1/releases/audio/{tmdb}` | ask |  |
 | POST | `/api/v1/releases/check` | manage_library |  |
 | GET | `/api/v1/releases/check/{id}` | manage_library |  |
 | GET | `/api/v1/releases/check/{id}/files/{rid}` | manage_library |  |

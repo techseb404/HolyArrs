@@ -83,6 +83,10 @@ type Details struct {
 	// Dates are a movie's US release dates (theaters, digital, disc) or a
 	// show's first and last air dates, as YYYY-MM-DD.
 	Dates *DetailDates `json:"dates,omitempty"`
+	// ReleasedIn are the countries a movie came out in where movies are
+	// usually dubbed; AudioHint, set for one reader, is read from it.
+	ReleasedIn []string   `json:"released_in,omitempty"`
+	AudioHint  *AudioHint `json:"audio_hint,omitempty"`
 	// NextEpisode is a show's next episode to air, when TMDB knows one.
 	NextEpisode *DetailNextEpisode `json:"next_episode,omitempty"`
 	Seasons     []DetailSeason     `json:"seasons,omitempty"`
@@ -322,6 +326,7 @@ func (t *TMDB) Details(ctx context.Context, kind, tmdbID string) (Details, error
 		}
 		if raw.ReleaseDates != nil {
 			d.Dates = releaseDates(raw.ReleaseDates.Results)
+			d.ReleasedIn = dubReleases(raw.ReleaseDates.Results)
 		}
 		if mv.Collection != nil {
 			var read bool

@@ -385,7 +385,11 @@ func (h *Handlers) metadataDetails(w http.ResponseWriter, r *http.Request) {
 	if !fromPlugin {
 		// TMDB's answer is kept by its client; without one the page lists the
 		// English trailers.
-		det.Videos, _ = metadata.ReaderVideos(r.Context(), h.Metadata, kind, id, lang, det.Videos)
+		var err error
+		det.Videos, err = metadata.ReaderVideos(r.Context(), h.Metadata, kind, id, lang, det.Videos)
+		if kind == "movie" && err == nil {
+			det.AudioHint = metadata.AudioHintFor(det, det.Videos, lang)
+		}
 		if h.PageTrailer != nil {
 			h.PageTrailer(r.Context(), kind, id, lang, det.Videos)
 		}

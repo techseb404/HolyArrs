@@ -31303,6 +31303,48 @@
         "x-holyarrs-scope": "write"
       }
     },
+    "/api/v1/releases/audio": {
+      "post": {
+        "description": "Asks the Sources which audio languages a movie (tmdb) has, before it is asked for. The answer holds counts only and is kept for six hours; someone who does not manage the Library may start 20 checks an hour.",
+        "responses": {
+          "200": {
+            "description": "The answer kept, or the check already running."
+          },
+          "202": {
+            "description": "The check started."
+          }
+        },
+        "summary": "Check a movie's audio languages",
+        "x-holyarrs-part": "movies",
+        "x-holyarrs-permission": "ask",
+        "x-holyarrs-scope": "write"
+      }
+    },
+    "/api/v1/releases/audio/{tmdb}": {
+      "get": {
+        "description": "state is none, running, done or failed; done has the copies per audio language, with the dub's region when the names say it.",
+        "parameters": [
+          {
+            "description": "The movie's TMDB id.",
+            "in": "path",
+            "name": "tmdb",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where the check stands."
+          }
+        },
+        "summary": "A movie's audio languages",
+        "x-holyarrs-part": "movies",
+        "x-holyarrs-permission": "ask",
+        "x-holyarrs-scope": "read"
+      }
+    },
     "/api/v1/releases/check": {
       "post": {
         "description": "Queues a release check: the Sources are asked for the movie (tmdb, name, optional imdb, year, original_language) and every result is judged with pick_rules_id. Nothing is stored and no Slot moves. Checks for the same movie and Pick rules share one Job while it runs.",

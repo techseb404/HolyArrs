@@ -3124,5 +3124,8 @@
 	"server.migrate.the-same-as-a-source-that-2": "the same as {name}, a Source that is here; the old app's seeding goal is not brought over",
 	"server.library.deleted-files-of": "Deleted {held} files of {name}",
 	"server.migrate.only-the-owner-can-make-admins": "only the owner can make admins",
-	"server.migrate.you-don-t-have-this-permission": "you don't have this permission yourself, so it is not given"
+	"server.migrate.you-don-t-have-this-permission": "you don't have this permission yourself, so it is not given",
+	"server.sources.that-is-a-lot-of-checks": "That is a lot of checks. Try again in an hour.",
+	"server.sources.the-movie-could-not-be-looked": "The movie could not be looked up. Try again in a moment.",
+	"server.sources.the-movie-s-tmdb-id-is": "the movie's TMDB id is needed"
 }

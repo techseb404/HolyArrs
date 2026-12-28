@@ -13,6 +13,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/downloads"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/mediafiles"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/metadata"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/migrate"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/sources"
 )
@@ -33,7 +34,10 @@ func (a *handlers) ModuleRoutes(rt *webserver.Router) {
 func (a *handlers) sourceHandlers() *sources.Handlers {
 	a.sourceOnce.Do(func() {
 		h := &sources.Handlers{Store: a.s.Store, Vault: a.s.Secrets, Search: a.searcher, Bridges: a.s.Bridges, Queue: a.s.Queue,
-			Catalog: libraryCatalog{a}, OldApps: oldApps{a}, Metadata: a.s.Metadata, PartOn: a.partIsOn, Cards: a.s.SiteCards}
+			Catalog: libraryCatalog{a}, OldApps: oldApps{a}, Metadata: a.s.Metadata, PartOn: a.partIsOn, Cards: a.s.SiteCards,
+			MovieAllowed: func(r *http.Request, m metadata.Movie) bool {
+				return len(a.kidMovies(r.Context(), a.kidMax(r), []metadata.Movie{m})) == 1
+			}}
 		if a.s.Live != nil {
 			h.Live = a.s.Live
 		}
