@@ -101,6 +101,10 @@ func (h *Handlers) librarySearch(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		inLanguage := func(v any, _ Title) any { return v }
+		if h.TitleText != nil {
+			inLanguage = h.TitleText(r, picked)
+		}
 		views := make([]any, 0, len(picked))
 		for _, t := range picked {
 			v, err := h.TitleView(ctx, t)
@@ -108,7 +112,7 @@ func (h *Handlers) librarySearch(w http.ResponseWriter, r *http.Request) {
 				webserver.Internal(w, "api", err)
 				return
 			}
-			views = append(views, v)
+			views = append(views, inLanguage(v, t))
 		}
 		out["titles"] = views
 	}

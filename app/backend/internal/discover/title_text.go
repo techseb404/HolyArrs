@@ -134,6 +134,24 @@ func TitleTextFiller(r *http.Request, p metadata.Provider, ts []mediafiles.Title
 	}
 }
 
+// SearchTextFiller is TitleTextFiller for Library titles a search found: it
+// also swaps the title logo for the one picked in the asking page's language,
+// so the name on the picture and the name under it agree.
+func SearchTextFiller(r *http.Request, p metadata.Provider, art func(*http.Request, []mediafiles.Title) map[string]metadata.CardArt, ts []mediafiles.Title) func(*TitleView, mediafiles.Title) {
+	fill := TitleTextFiller(r, p, ts)
+	var picks map[string]metadata.CardArt
+	if art != nil && metadata.TextLanguage(r) != "en" {
+		picks = art(r, ts)
+	}
+	return func(v *TitleView, t mediafiles.Title) {
+		id := t.TrustedTMDB()
+		fill(v, id)
+		if logo := picks[t.Kind+":"+id].Logo; logo != "" {
+			v.Logo = logo
+		}
+	}
+}
+
 // rowsText puts every row's cards in the asking page's language, for rows
 // that skip CardArt.Fill (Browse grids, the New & Popular day rail).
 func (h *Handlers) rowsText(r *http.Request, views []ExploreRowView) {

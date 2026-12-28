@@ -33,6 +33,9 @@ type Deps struct {
 	// AlbumNames hands the albums a search matched to the music picture
 	// warmer; nil for none.
 	AlbumNames func([]AlbumName)
+	// TitleText puts views of ts in the asking page's language, name and
+	// logo (discover); nil keeps them as TitleView made them.
+	TitleText func(r *http.Request, ts []Title) func(v any, t Title) any
 	// CardArt is the card pictures for the titles (discover).
 	CardArt func(r *http.Request, titles []Title) map[string]metadata.CardArt
 	// RouteUsable says the signed-in person may use the route pattern, so
