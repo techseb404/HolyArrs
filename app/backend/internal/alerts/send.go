@@ -122,9 +122,8 @@ type Message struct {
 	// are added to Telegram and ntfy messages.
 	About   string
 	AskedBy []string
-	// TitleName, TitleKind and TitleTMDB name the title a message without a
-	// Library Event is about, so its lines can name it in the app language;
-	// Send reads the empty ones from TitleID.
+	// TitleName, TitleKind and TitleTMDB name the title of a message without a
+	// Library Event, for its app language name; Send reads empty ones by TitleID.
 	TitleName, TitleKind, TitleTMDB string
 	// ownName says a person gave the title its name, which every language keeps.
 	ownName bool
@@ -135,9 +134,8 @@ type Message struct {
 	titleKind, titleTMDB, titleIMDb string
 	// head is the word a Library moment's subject starts with ("" is the
 	// moment's own word; an import that replaced a file says Upgraded).
-	head string
-	// placed is the picture and copy of the files an import message is about.
-	placed placed
+	head   string
+	placed placed // the picture and copy of an import's files
 	// pushed holds the personal Pushover keys already settled, so a new try
 	// never sends someone the same message twice.
 	pushed map[string]error
