@@ -1,14 +1,15 @@
-package discover
+package mediafiles
 
 import (
 	"context"
-	"database/sql"
+
+	"github.com/HolyArrs/holyarrs/app/backend/internal/core/database"
 )
 
-// homeSizesSQL adds up the files of every Version, not only the main one: a
+// listedSizesSQL adds up the files of every Version, not only the main one: a
 // second copy takes disk space too. A file is counted once however many
 // episodes it covers, and only while something the Library lists has it.
-func homeSizesSQL(where string) string {
+func listedSizesSQL(where string) string {
 	return `SELECT t.kind, sum(f.size) FROM titles t
 		JOIN versions v ON v.title_id = t.id
 		JOIN files f ON f.version_id = v.id
@@ -19,9 +20,10 @@ func homeSizesSQL(where string) string {
 		GROUP BY t.kind`
 }
 
-// homeSizes is the disk space the Library uses, per kind.
-func homeSizes(ctx context.Context, db *sql.DB, where string, args []any) (map[string]int64, error) {
-	rows, err := db.QueryContext(ctx, homeSizesSQL(where), args...)
+// ListedSizes is the disk space the Library uses, per kind of title. where
+// picks the titles, named t.
+func ListedSizes(ctx context.Context, db database.Lister, where string, args []any) (map[string]int64, error) {
+	rows, err := db.QueryContext(ctx, listedSizesSQL(where), args...)
 	if err != nil {
 		return nil, err
 	}
