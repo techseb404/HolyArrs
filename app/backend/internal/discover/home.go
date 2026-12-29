@@ -281,7 +281,7 @@ func homeLibraryCountsWithNextAir(ctx context.Context, db *sql.DB, where string,
 	if err := rows.Err(); err != nil {
 		return nil, "", err
 	}
-	sizes, err := homeSizes(ctx, db, where, args)
+	sizes, err := mediafiles.ListedSizes(ctx, db, where, args)
 	if err != nil {
 		return nil, "", err
 	}
