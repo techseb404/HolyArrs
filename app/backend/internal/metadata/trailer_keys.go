@@ -14,6 +14,9 @@ import (
 const (
 	trailerKeyKeep = 30 * 24 * time.Hour // a title's YouTube key is kept this long
 	trailerKeyMiss = 10 * time.Minute    // an unknown key is not read from SQLite again before this
+	// trailerKeyRow starts a kept key's row. Its number goes up when the order
+	// trailers are picked in changes, so keys picked the old way are not used.
+	trailerKeyRow = "trailerkey|2|"
 )
 
 type trailerKeyEntry struct {
@@ -71,7 +74,7 @@ func (t *Trailers) KnownKey(ctx context.Context, kind, id, lang string) string {
 	}
 	e = trailerKeyEntry{at: now}
 	if t.Store != nil {
-		if b, found, err := (LookupCache{Store: t.Store}).Get(ctx, "trailerkey|"+ck, now); err == nil && found {
+		if b, found, err := (LookupCache{Store: t.Store}).Get(ctx, trailerKeyRow+ck, now); err == nil && found {
 			e.key = string(b)
 		}
 	}
@@ -94,7 +97,7 @@ func (t *Trailers) KeepKey(ctx context.Context, kind, id, lang, key string) {
 	now := time.Now()
 	t.keys.put(ck, trailerKeyEntry{key: key, at: now})
 	if t.Store != nil {
-		_ = LookupCache{Store: t.Store}.Put(ctx, "trailerkey|"+ck, []byte(key), now, now.Add(trailerKeyKeep))
+		_ = LookupCache{Store: t.Store}.Put(ctx, trailerKeyRow+ck, []byte(key), now, now.Add(trailerKeyKeep))
 	}
 }
 
@@ -130,16 +133,41 @@ func (t *Trailers) readerKey(ctx context.Context, kind, id, lang string) (string
 }
 
 // PageKey corrects a kept key once a title page lists another trailer first
-// in the reader's language (one added to TMDB since); a title with no kept
-// key is left to the next lookup.
+// in the reader's language (one added to TMDB since), and drops the kept
+// stream of the old one, so previews do not go on playing it until its
+// address expires. A title with nothing kept is left to the next lookup.
 func (t *Trailers) PageKey(ctx context.Context, kind, id, lang string, videos []DetailVideo) {
 	code, _, _ := strings.Cut(lang, "-")
 	v, ok := PageTrailer(videos, lang)
 	if !ok || code == "en" || v.Language != code {
 		return
 	}
-	if k := t.KnownKey(ctx, kind, id, lang); k != "" && k != v.Key {
-		t.KeepKey(ctx, kind, id, lang, v.Key)
+	k := t.KnownKey(ctx, kind, id, lang)
+	if k == v.Key {
+		// Another trailer kept under the right key is there because this one
+		// did not play.
+		return
+	}
+	ckey := kind + "|" + id + "|" + lang
+	e, kept := t.Kept(ctx, ckey, time.Now())
+	if k == "" && !kept {
+		return
+	}
+	t.KeepKey(ctx, kind, id, lang, v.Key)
+	if kept && e.Stream.Key != v.Key {
+		t.dropStream(ctx, ckey)
+		t.Note(lang, [][2]string{{kind, id}})
+	}
+}
+
+// dropStream forgets a kept stream or miss, in memory and in SQLite.
+func (t *Trailers) dropStream(ctx context.Context, ckey string) {
+	t.mu.Lock()
+	delete(t.cache, ckey)
+	t.mu.Unlock()
+	if t.Store != nil {
+		now := time.Now()
+		_ = LookupCache{Store: t.Store}.Put(ctx, "trailer|"+ckey, []byte("{}"), now, now)
 	}
 }
 
