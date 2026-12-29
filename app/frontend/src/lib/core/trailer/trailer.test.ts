@@ -36,6 +36,7 @@ describe('pageTrailer', () => {
 		expect(videoLanguage(own[0], 'fr-ca')).toBe('fr-CA');
 		expect(videoLanguage(own[1], 'fr-ca')).toBe('fr-FR');
 		expect(videoLanguage(own[1], 'fr')).toBe('fr');
+		expect(videoLanguage({ ...own[1], subtitled: true }, 'fr-ca')).toBe('fr');
 		expect(videoLanguage(vs[2], 'fr-ca')).toBe('en');
 	});
 });

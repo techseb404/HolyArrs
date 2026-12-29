@@ -10,6 +10,8 @@ export interface Video {
 	language?: string;
 	/** The region of its language ("CA" for Canadian French), on the reader's own trailers. */
 	country?: string;
+	/** Only its subtitles are in its language. */
+	subtitled?: boolean;
 }
 
 export interface Conditions {
@@ -65,10 +67,10 @@ export function pageTrailer(videos: Video[] | null | undefined, appLang: string)
 	return own ?? pickTrailer(videos, want);
 }
 
-/** A trailer's language to name: with its region when the reader's language has one (Canada's French or France's). */
+/** A trailer's language to name: with its region when the reader's language has one (Canada's French or France's), but not for subtitles. */
 export function videoLanguage(v: Video, appLang: string): string {
 	const [code, region] = appLang.toLowerCase().split('-');
-	return region && v.country && v.language === code ? `${v.language}-${v.country}` : (v.language ?? '');
+	return region && v.country && !v.subtitled && v.language === code ? `${v.language}-${v.country}` : (v.language ?? '');
 }
 
 // Uses the no-cookie host.
