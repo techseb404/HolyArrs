@@ -104,6 +104,23 @@ func TestTrailerPlaysThePagesFirst(t *testing.T) {
 	if k := a.Trailers().KnownKey(context.Background(), "movie", "21", "fr-ca"); k != "quebec00001" {
 		t.Errorf("kept %s after the page (%d)", k, resp.StatusCode)
 	}
+	// A preview does not go on playing the stream of the old pick.
+	old := metadata.TrailerStream{Type: "mp4", URL: "https://rr1.googlevideo.com/videoplayback?itag=18", ExpiresAt: time.Now().Add(5 * time.Hour), Key: "france00001"}
+	a.Trailers().KeepKey(context.Background(), "movie", "21", "fr-ca", "france00001")
+	a.Trailers().KeepStream(context.Background(), "movie|21|fr-ca", old, time.Now())
+	resp, err = srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	var miss struct{ Key string }
+	_ = json.Unmarshal(trDo(t, "GET", srv.URL+"/api/v1/trailer/movie/21?language=fr-ca", "", 404), &miss)
+	if miss.Key != "quebec00001" {
+		t.Errorf("the preview falls back to %q", miss.Key)
+	}
+	if k := plays("21", "fr-ca"); k != "quebec00001" {
+		t.Errorf("the preview plays %s after the page", k)
+	}
 	// The region's trailer will not play: the next in the reader's language.
 	yt.set("quebec00001", "unavailable")
 	if _, err := a.Trailers().LookupShared(metadata.Renewing(context.Background()), "movie", "21", "fr-ca"); err != nil {
