@@ -169,6 +169,9 @@ type DetailVideo struct {
 	// Country is the region of its language ("CA" for Canadian French), set on
 	// the videos read for a reader's language.
 	Country string `json:"country,omitempty"`
+	// Subtitled says that only its subtitles are in Language, as its name
+	// says ("VOST"), set on the videos read for a reader's language.
+	Subtitled bool `json:"subtitled,omitempty"`
 }
 
 // youTubeKey is the shape of a YouTube video id, so nothing else reaches an embed address.
