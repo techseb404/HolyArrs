@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -34,28 +35,34 @@ type tmdbVideo struct {
 	Country  *string `json:"iso_3166_1"`
 }
 
-// videosFor reads the videos of the title at path for the languages in q.
-func (t *TMDB) videosFor(ctx context.Context, path string, q url.Values) ([]tmdbVideo, error) {
+// subtitledTrailer matches a trailer name saying its audio is the original.
+var subtitledTrailer = regexp.MustCompile(`(?i)\b(vost\w*|vo|omu|ov|sub(s|bed|titled)?)\b|sous-titr|subtitul|untertitel|sottotitol|legendad`)
+
+// videosFor reads the videos of the title at path for the languages in q,
+// and the title's original language.
+func (t *TMDB) videosFor(ctx context.Context, path string, q url.Values) ([]tmdbVideo, string, error) {
 	q.Set("append_to_response", "videos")
 	b, err := t.get(ctx, path, q)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	var raw struct {
-		Videos struct {
+		OriginalLanguage string `json:"original_language"`
+		Videos           struct {
 			Results []tmdbVideo `json:"results"`
 		} `json:"videos"`
 	}
 	if err := json.Unmarshal(b, &raw); err != nil {
-		return nil, err
+		return nil, "", err
 	}
-	return raw.Videos.Results, nil
+	return raw.Videos.Results, raw.OriginalLanguage, nil
 }
 
 // TitleVideos reads a title's videos in the reader's language:
 // Details lists only the English ones, since TMDB gives one language when none
-// is named. Trailers come before teasers, then the reader's region (Canadian
-// French before France's), then official ones.
+// is named. Trailers come before teasers, then those that speak the language
+// before subtitled ones, then the reader's region (Canadian French before
+// France's), then official ones.
 func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]DetailVideo, error) {
 	n, err := strconv.ParseInt(tmdbID, 10, 64)
 	if err != nil || n <= 0 || (kind != "movie" && kind != "show") {
@@ -65,7 +72,7 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 	// The app's code, not TMDB's (nb, not no), so pages can compare it.
 	code, _, _ := strings.Cut(lang, "-")
 	path := "/" + tvPath(kind) + "/" + strconv.FormatInt(n, 10)
-	found, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}, "include_video_language": {TMDBCode(lang)}})
+	found, original, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}, "include_video_language": {TMDBCode(lang)}})
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +81,7 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		// a second read. TMDB also takes "fr-CA,fr" in one, but the metadata
 		// server answered no video at all to that. Without the second read
 		// the language's others are still listed.
-		if own, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}}); err == nil {
+		if own, _, err := t.videosFor(ctx, path, url.Values{"language": {TMDBLanguage(lang)}}); err == nil {
 			found = append(own, found...)
 		}
 	}
@@ -90,12 +97,18 @@ func (t *TMDB) TitleVideos(ctx context.Context, kind, tmdbID, lang string) ([]De
 		}
 		rank := 2 * score
 		if v.Type == "Trailer" {
+			rank += 20
+		}
+		// TMDB files a subtitled trailer under its subtitles' language. "VO" on
+		// a title made in the reader's language does speak it.
+		subtitled := original != TMDBCode(lang) && subtitledTrailer.MatchString(v.Name)
+		if !subtitled {
 			rank += 10
 		}
 		if v.Official {
 			rank++
 		}
-		out := DetailVideo{Key: v.Key, Name: v.Name, Type: v.Type, Official: v.Official, Language: code}
+		out := DetailVideo{Key: v.Key, Name: v.Name, Type: v.Type, Official: v.Official, Language: code, Subtitled: subtitled}
 		if v.Country != nil {
 			out.Country = strings.ToUpper(*v.Country)
 		}

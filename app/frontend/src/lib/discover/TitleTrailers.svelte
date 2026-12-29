@@ -38,7 +38,8 @@
 		if (!v.language || v.language === 'en') return '';
 		try {
 			// Standard names, so regions read alike: French (Canada) beside French (France), not Canadian French.
-			return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language', languageDisplay: 'standard' }).of(videoLanguage(v, appLanguage())) ?? '';
+			const word = new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'language', languageDisplay: 'standard' }).of(videoLanguage(v, appLanguage())) ?? '';
+			return word && v.subtitled ? t('discover.titleTrailers.subtitled', { language: word }) : word;
 		} catch {
 			return '';
 		}

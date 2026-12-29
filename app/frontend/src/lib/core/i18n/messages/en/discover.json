@@ -613,6 +613,7 @@
 	"discover.titleScores.noVotes": "{name}: {score}",
 	"discover.titleTrailers.teaser": "Teaser",
 	"discover.titleTrailers.trailer": "Trailer",
+	"discover.titleTrailers.subtitled": "{language} subtitles",
 	"discover.topServicesRow.popularInGenre": "Popular in {genre} on {name}",
 	"discover.topServicesRow.trendingGenre": "Trending {genre} on streaming",
 	"discover.topServicesRow.trendingMovies": "Trending movies on streaming",

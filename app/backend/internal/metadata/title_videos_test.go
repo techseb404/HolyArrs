@@ -57,3 +57,34 @@ func TestWithReaderVideos(t *testing.T) {
 		t.Errorf("%d videos", n)
 	}
 }
+
+func TestTitleVideosSubtitledLast(t *testing.T) {
+	original := "en"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"original_language":"` + original + `","videos":{"results":[
+			{"key":"vost000001","name":"Scrooge - Bande-annonce VOST [Au cinéma]","site":"YouTube","type":"Trailer","official":true,"iso_639_1":"fr","iso_3166_1":"CA"},
+			{"key":"teaser0001","name":"Teaser VF","site":"YouTube","type":"Teaser","official":true,"iso_639_1":"fr","iso_3166_1":"CA"},
+			{"key":"france0001","name":"Scrooge - Bande-annonce VF","site":"YouTube","type":"Trailer","official":false,"iso_639_1":"fr","iso_3166_1":"FR"}]}}`))
+	}))
+	defer srv.Close()
+	md := newTMDB(srv, fakeCred)
+	got, err := md.TitleVideos(context.Background(), "movie", "12", "fr-CA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k := videoKeys(got); k != "france0001 vost000001 teaser0001" {
+		t.Errorf("order %q", k)
+	}
+	if got[0].Subtitled || !got[1].Subtitled || got[2].Subtitled {
+		t.Errorf("subtitled %+v", got)
+	}
+	// A film made in French speaks it in its original version.
+	original = "fr"
+	got, err = md.TitleVideos(context.Background(), "movie", "13", "fr-CA")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k := videoKeys(got); k != "vost000001 france0001 teaser0001" || got[0].Subtitled {
+		t.Errorf("made in French: %q %+v", k, got)
+	}
+}
