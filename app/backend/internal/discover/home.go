@@ -207,7 +207,8 @@ func (h *Handlers) homeKinds() []string {
 // or included albums; Items are movies, episodes or tracks. OnDisk,
 // Missing and Downloading count items of the main copy: on disk has a
 // file, missing is out (kept up to date) with no file and nothing on the
-// way (an episode is out once its air time has passed, as on the show page), downloading is on its way. Size is the bytes of those files.
+// way (an episode is out once its air time has passed, as on the show page), downloading is on its way. Size is the bytes
+// of the files of every copy.
 type homeLibraryKind struct {
 	Titles      int   `json:"titles"`
 	Parts       int   `json:"parts"`
@@ -220,7 +221,7 @@ type homeLibraryKind struct {
 	Better int `json:"-"`
 }
 
-// homeLibraryCounts counts the Library per kind in one query, for the kinds
+// homeLibraryCounts counts the Library per kind, for the kinds
 // that are on (a kind that is on but empty is all zeros). Dropped seasons,
 // albums and episodes, and albums left out of an artist, are not counted.
 func homeLibraryCounts(ctx context.Context, db *sql.DB, where string, args []any, now time.Time, kinds []string) (map[string]homeLibraryKind, error) {
@@ -251,8 +252,6 @@ func homeLibraryCountsWithNextAir(ctx context.Context, db *sql.DB, where string,
 			COALESCE(sum(s.state IN ('in_library', 'better_wanted') AND f.state = 'present'), 0),
 			COALESCE(sum((s.state IN ('wanted', 'chosen') AND i.keep_up_to_date = 1 AND (i.kind != 'episode' OR i.air_date <= ?)) OR s.state IN ('searching', 'held', 'failed', 'needs_a_decision', 'rejected')), 0),
 			COALESCE(sum(s.state IN ('downloading', 'stalled', 'importing')), 0),
-			-- A file that covers several episodes is one file: its size is added once, on its first slot.
-			COALESCE(sum(CASE WHEN f.state = 'present' AND s.state IN ('in_library', 'better_wanted') AND NOT EXISTS (SELECT 1 FROM slots s2 JOIN gi i2 ON i2.id = s2.item_id WHERE s2.file_id = f.id AND s2.id < s.id AND s2.state IN ('in_library', 'better_wanted')) THEN f.size END), 0),
 			COALESCE(sum(s.state = 'better_wanted'), 0),
 			COALESCE(min(CASE WHEN s.state IN ('wanted', 'chosen') AND i.keep_up_to_date = 1 AND i.kind = 'episode' AND i.air_date > ? THEN i.air_date END), '')
 		FROM titles t
@@ -271,7 +270,7 @@ func homeLibraryCountsWithNextAir(ctx context.Context, db *sql.DB, where string,
 	for rows.Next() {
 		var kind, rowNext string
 		var c homeLibraryKind
-		if err := rows.Scan(&kind, &c.Titles, &c.Parts, &c.Items, &c.OnDisk, &c.Missing, &c.Downloading, &c.Size, &c.Better, &rowNext); err != nil {
+		if err := rows.Scan(&kind, &c.Titles, &c.Parts, &c.Items, &c.OnDisk, &c.Missing, &c.Downloading, &c.Better, &rowNext); err != nil {
 			return nil, "", err
 		}
 		out[kind] = c
@@ -279,7 +278,19 @@ func homeLibraryCountsWithNextAir(ctx context.Context, db *sql.DB, where string,
 			nextAir = rowNext
 		}
 	}
-	return out, nextAir, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, "", err
+	}
+	sizes, err := homeSizes(ctx, db, where, args)
+	if err != nil {
+		return nil, "", err
+	}
+	for kind, size := range sizes {
+		c := out[kind]
+		c.Size = size
+		out[kind] = c
+	}
+	return out, nextAir, nil
 }
 
 // homeArrivals is Just arrived: the latest additions, newest first, never
