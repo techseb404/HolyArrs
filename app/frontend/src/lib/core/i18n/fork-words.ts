@@ -17,6 +17,7 @@ const fr: Words = {
 	'ui.audio.others': 'Autres langues : {list}',
 	'ui.audio.several': 'Plusieurs langues, non précisées : {n}',
 	'ui.audio.unnamed': 'Langue non précisée : {n}',
+	'discover.titleTrailers.subtitled': 'sous-titré {language}',
 	'settings.naming.showTitleLanguage': 'Langue des noms pour les séries',
 	'settings.naming.showTitleLanguageHint': 'Noms des séries et des épisodes dans les nouveaux dossiers et fichiers; ceux qui existent changent seulement au renommage',
 	'settings.naming.showTitleLanguageSame': 'Même que la langue des noms'
