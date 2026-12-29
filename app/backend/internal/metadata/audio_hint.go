@@ -1,7 +1,6 @@
 package metadata
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 )
@@ -37,9 +36,6 @@ func dubCountryOf(lang string) string {
 	return dubCountry[base]
 }
 
-// subtitledTrailer matches a trailer name saying its audio is the original.
-var subtitledTrailer = regexp.MustCompile(`(?i)\b(vost\w*|vo|omu|ov|sub(s|bed|titled)?)\b|sous-titr|subtitul|untertitel|sottotitol|legendad`)
-
 // AudioHintFor is the hint for a page in lang, with videos as that page
 // lists them; nil on an English page.
 func AudioHintFor(d Details, videos []DetailVideo, lang string) *AudioHint {
@@ -60,7 +56,7 @@ func AudioHintFor(d Details, videos []DetailVideo, lang string) *AudioHint {
 		if v.Language != app {
 			continue
 		}
-		if v.Type == "Trailer" && !subtitledTrailer.MatchString(v.Name) {
+		if v.Type == "Trailer" && !v.Subtitled && !subtitledTrailer.MatchString(v.Name) {
 			h.Level = "likely"
 			return h
 		}
