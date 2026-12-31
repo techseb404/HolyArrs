@@ -293,3 +293,27 @@ func TestTextLanguageCoversAppLanguages(t *testing.T) {
 		}
 	}
 }
+
+// A page in Canadian French reads the Canadian title, then France's, before
+// another country's French; with no French title it stays English.
+func TestCanadianFrenchReadsFranceNext(t *testing.T) {
+	tr := func(lang, country, title string) tmdbTranslation {
+		x := tmdbTranslation{Lang: lang, Country: country}
+		x.Data.Title = title
+		return x
+	}
+	be, fr, ca := tr("fr", "BE", "Belgique"), tr("fr", "FR", "France"), tr("fr", "CA", "Canada")
+	for _, c := range []struct {
+		list []tmdbTranslation
+		want string
+	}{
+		{[]tmdbTranslation{be, fr, ca}, "Canada"},
+		{[]tmdbTranslation{be, fr, tr("fr", "CA", "")}, "France"},
+		{[]tmdbTranslation{be, fr}, "France"},
+		{[]tmdbTranslation{tr("de", "DE", "Deutsch")}, ""},
+	} {
+		if got := titleTexts(c.list)["fr-ca"].Name; got != c.want {
+			t.Errorf("%+v reads %q, want %q", c.list, got, c.want)
+		}
+	}
+}
