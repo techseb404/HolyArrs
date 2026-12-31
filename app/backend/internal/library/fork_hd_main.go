@@ -16,13 +16,14 @@ import (
 type FourKRules func(kind string, on int64) (to int64, plain bool)
 
 // Sorted is how many copies SortCopies marked as 4K, put on the 4K Pick rules
-// and made Main.
-type Sorted struct{ Marked, Rules, Main int }
+// made main and named by
+// their quality.
+type Sorted struct{ Marked, Rules, Main, Named int }
 
 // SortCopies is this fork's own rule: a movie's 4K copy is its 4K Version and
-// its HD copy, once it holds a file, is Main. It marks the 4K copies found
-// before imports did, puts them on the 4K Pick rules, then hands the main copy
-// over. Files and folders stay, and nothing is written when every title is in
+// its HD copy, once it holds a file, is the main one. It marks the 4K copies
+// found before imports did, puts them on the 4K Pick rules, hands the main copy
+// over, then names copies by their quality. Files and folders stay, and nothing is written when every title is in
 // order.
 func (s *Service) SortCopies(ctx context.Context, rules FourKRules) (n Sorted, err error) {
 	titles, err := mediafiles.CopiesByTitle(ctx, s.Store.Read(), 0)
@@ -40,7 +41,12 @@ func (s *Service) SortCopies(ctx context.Context, rules FourKRules) (n Sorted, e
 	if n.Rules, err = s.fourKOnItsRules(ctx, rules); err != nil {
 		return n, err
 	}
-	if due, err := mediafiles.HDMains(ctx, s.Store.Read()); err != nil || len(due) == 0 {
+	due, err := mediafiles.HDMains(ctx, s.Store.Read())
+	if err != nil {
+		return n, err
+	}
+	names, err := mediafiles.CopyNames(ctx, s.Store.Read())
+	if err != nil || len(due)+len(names) == 0 {
 		return n, err
 	}
 	err = s.Store.Write(ctx, func(tx *sql.Tx) error {
@@ -53,7 +59,16 @@ func (s *Service) SortCopies(ctx context.Context, rules FourKRules) (n Sorted, e
 				return err
 			}
 		}
-		n.Main = len(due)
+		names, err := mediafiles.CopyNames(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for id, name := range names {
+			if err := mediafiles.NameCopy(ctx, tx, id, name, ActorText(domain.System)); err != nil {
+				return err
+			}
+		}
+		n.Main, n.Named = len(due), len(names)
 		return nil
 	})
 	return n, err
