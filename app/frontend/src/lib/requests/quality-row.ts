@@ -135,3 +135,11 @@ export function arrowPill(pills: { key: string; disabled?: boolean }[], selected
 	if (key === 'ArrowLeft' || key === 'ArrowUp') return keys[(i - 1 + keys.length) % keys.length];
 	return null;
 }
+
+/**
+ * One request button opens the sheet with every line, instead of the button that asks only for a 4K copy: the owner added a line kept
+ * as its own copy, or the movie in the Library has no plain copy (`copies` without "main"), which the 4K button cannot ask for.
+ */
+export function oneAskButton(lines: Pick<QualityChoice, 'id' | 'extra'>[], copies?: string[]): boolean {
+	return lines.some((l) => l.extra && l.id !== FOUR_K) || (!!copies?.length && !copies.includes('main') && lines.some((l) => !l.extra));
+}

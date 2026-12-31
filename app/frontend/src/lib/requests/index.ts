@@ -74,7 +74,7 @@ export { artistSheets, askShowSheet, quickAskSheet } from './sheets.ts';
 export { fourKReady, askQualities } from './four-k-ready.ts';
 export { keptSeasons, completeSeasons, seasonsToAsk } from './ask-parts.ts';
 export { default as QualityPills } from './QualityPills.svelte';
-export { memberRow, ownerRow, qualityName, qualityTag, askedQuality, copyMissing } from './quality-row.ts';
+export { memberRow, ownerRow, qualityName, qualityTag, askedQuality, copyMissing, oneAskButton } from './quality-row.ts';
 export type { QualityPill } from './quality-row.ts';
 export { allWaiting, readList, readMore } from './ask-pages.ts';
 export { createApproveAll } from './approve-all.svelte.ts';
