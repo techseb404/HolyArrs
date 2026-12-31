@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { arrowPill, copyMissing, pickedOnMain, tapPill, manyQualities, memberRow, ownerRow, qualityName, qualityTag } from './quality-row.ts';
+import { arrowPill, copyMissing, oneAskButton, pickedOnMain, tapPill, manyQualities, memberRow, ownerRow, qualityName, qualityTag } from './quality-row.ts';
 import type { QualityChoice } from './types.ts';
 
 const std: QualityChoice = { id: 'standard', name: '', extra: false, pick_rules_id: 0 };
@@ -212,5 +212,23 @@ describe('what can still be asked for on a title in the Library', () => {
 	it('counts the main copy\'s seasons only while every picked line is on it', () => {
 		expect(pickedOnMain(lines, ['standard'])).toBe(true);
 		expect(pickedOnMain(lines, ['standard', 'own-1'])).toBe(false);
+	});
+});
+
+describe('oneAskButton', () => {
+	const builtIn = [{ id: 'standard', extra: false }, { id: '4k', extra: true }];
+	it('opens the sheet for a movie in the Library in 4K only, so its plain copy can be asked for', () => {
+		expect(oneAskButton(builtIn, ['4k'])).toBe(true);
+	});
+	it('keeps the 4K button when the plain copy is there, or the movie is not in the Library', () => {
+		expect(oneAskButton(builtIn, ['main'])).toBe(false);
+		expect(oneAskButton(builtIn, ['4k', 'main'])).toBe(false);
+		expect(oneAskButton(builtIn)).toBe(false);
+	});
+	it('opens the sheet when the owner added a line kept as its own copy', () => {
+		expect(oneAskButton([...builtIn, { id: 'own-1', extra: true }], ['main'])).toBe(true);
+	});
+	it('needs a line on the plain copy that this person may ask for', () => {
+		expect(oneAskButton([{ id: '4k', extra: true }], ['4k'])).toBe(false);
 	});
 });

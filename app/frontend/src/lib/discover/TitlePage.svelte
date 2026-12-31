@@ -31,7 +31,7 @@
 	import TitleLibrary from './TitleLibrary.svelte';
 	import TitleTabs from '#lib/ui/TitleTabs.svelte';
 	import TitleOwnedSheets from './TitleOwnedSheets.svelte';
-	import { type NeverAddEntry, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing } from '#lib/requests/index.ts';
+	import { type NeverAddEntry, keptSeasons, completeSeasons, seasonsToAsk, QuickAsk, AddMovieDialog, AddShowDialog, AskShowDialog, AskMovieDialog, fourKReady, askQualities, copyMissing, oneAskButton } from '#lib/requests/index.ts';
 	import { seasonWords, SeasonFolds } from '#lib/shows/index.ts';
 	import { detailPath, fourKOffer, isDetailKind, loadDetails, metadataDownText, metadataDownTitle, metadataHealth, remembered, type TitleDetails } from '#lib/metadata/index.ts';
 	import type { GateDefaults } from '#lib/mediafiles/index.ts';
@@ -168,9 +168,9 @@
 	let fourKMovies = $state(false);
 	// The movie lines I may ask for. When one of them is a quality the owner keeps as its own copy (a dub beside the original), one
 	// Request button covers every quality, 4K included, and the separate 4K button stays away; a movie in the Library takes it
-	// while a copy is missing. Without such a line the page keeps its Request 4K button.
+	// while a copy is missing. So does a movie there in 4K only, for its plain copy. Else the page keeps its Request 4K button.
 	let movieLines = $state<{ id: string; extra: boolean }[]>([]);
-	const oneButton = $derived(movieLines.some((l) => l.extra && l.id !== '4k'));
+	const oneButton = $derived(oneAskButton(movieLines, details?.copies));
 	// The show lines I may ask for that are kept as their own copy: a show in the Library can still be asked for in one it lacks.
 	let showCopyLines = $state<{ id: string; extra: boolean }[]>([]);
 	$effect(() => {
