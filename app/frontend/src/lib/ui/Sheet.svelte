@@ -222,6 +222,8 @@
 	p { margin-top: 4px; color: var(--text-muted); font: var(--t-callout); }
 	.body { padding: 8px 22px 22px; overflow: auto; overscroll-behavior: contain; }
 	@media (pointer: coarse), (max-width: 600px) { footer :global(.ui-btn) { min-height: 44px; } }
+	/* A sheet is narrow on any screen, so a long label (a movie's name) wraps instead of being cut. */
+	footer :global(.ui-btn) { max-width: 100%; padding-block: 6px; white-space: normal; text-align: center; }
 	footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 14px 22px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 	.ui-sheet::backdrop { background: var(--scrim); }
 	.ui-sheet[open] { animation: sheet-in var(--dur) var(--ease-spring) both; }
