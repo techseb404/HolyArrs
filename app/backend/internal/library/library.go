@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -296,6 +295,10 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 			opt.Adopt.MediaInfo["edition"], opt.Adopt.MediaInfo["edition_source"] = edition, "name"
 		}
 	}
+	// A file found in 4K is the 4K copy, also when no other copy is added.
+	if opt.Adopt != nil && opt.MainLine == "" && opt.Adopt.release().Resolution.Value == 2160 {
+		opt.MainFourK = true
+	}
 	// A nil list takes the server's default copies; an empty one is the
 	// caller's own choice of none.
 	if opt.MoreVersions == nil {
@@ -311,9 +314,7 @@ func AddMovie(ctx context.Context, s *database.Store, m metadata.Movie, opt AddO
 		if main == 0 && lf.DefaultPickRules != nil {
 			main = *lf.DefaultPickRules
 		}
-		// A found file in 4K is the 4K copy: the other one is added.
-		found := opt.Adopt != nil && opt.Adopt.MediaInfo["resolution"] == "2160p"
-		mv, fourK, ok, err := SecondCopy(ctx, db, "movie", *c, main, opt.MainFourK || found, opt.MainLabel)
+		mv, fourK, ok, err := SecondCopy(ctx, db, "movie", *c, main, opt.MainFourK, opt.MainLabel)
 		if err != nil {
 			return 0, err
 		}
@@ -548,10 +549,8 @@ func SortName(n string) string {
 // says whether it is good enough; below good enough and kept up to date,
 // the Slot looks for a better copy, as after an import.
 func adoptFile(ctx context.Context, tx *sql.Tx, a Adoption, t mediafiles.Title, slotID, versionID, pickRulesID int64, keep bool, now time.Time, by domain.Actor) error {
-	ext := path.Ext(a.File)
-	release := strings.TrimSuffix(path.Base(a.File), ext)
-	judge := mediafiles.JudgeName(release, a.MediaInfo)
-	p := releasename.Parse(judge, releasename.Hints{Size: a.Size})
+	release := a.name()
+	p := a.release()
 	f := &mediafiles.File{SlotIDs: []int64{slotID}, VersionID: versionID, RelativePath: a.File, Size: a.Size, AddedAt: now,
 		Quality:   mediafiles.Quality{Resolution: p.Resolution.Value, Source: p.Source.Value, Codec: p.Codec.Value, HDR: p.HDR.Value},
 		Languages: InspectedLanguages(a.MediaInfo), MediaInfo: map[string]any{"step": mediafiles.StepFor(p)}, ReleaseName: &release, Origin: "adopted",

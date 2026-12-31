@@ -158,7 +158,10 @@ func (s *Service) AdoptVersion(ctx context.Context, lf mediafiles.LibraryFolder,
 	if database.Get(ctx, s.Store.Read(), "titles", id, &t) == nil {
 		s.VersionEvent(ctx, t, "Added the "+v.Label+" Version", v, by)
 	}
-	_, err = s.RescanTitle(ctx, id, by)
+	if _, err = s.RescanTitle(ctx, id, by); err != nil {
+		return err
+	}
+	_, err = s.MarkFourKCopies(ctx, id, by)
 	return err
 }
 

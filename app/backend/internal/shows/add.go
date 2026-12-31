@@ -235,6 +235,11 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 			opt.SeasonFolders = library.SeasonFoldersOnDisk(opt.Adopt.FolderName, adoptFiles)
 		}
 	}
+	// A show found mostly in 4K is the 4K copy, also when no other copy is
+	// added.
+	if mostlyFourK(opt.Adopt) && opt.MainLine == "" {
+		opt.MainFourK = true
+	}
 	// A nil list takes the server's default copies; an empty one is the
 	// caller's own choice of none.
 	if opt.MoreVersions == nil {
@@ -250,7 +255,7 @@ func (s *Service) AddShow(ctx context.Context, id string, opt ShowAddOptions, by
 		if main == 0 && lf.DefaultPickRules != nil {
 			main = *lf.DefaultPickRules
 		}
-		mv, fourK, ok, err := library.SecondCopy(ctx, db, "show", *c, main, opt.MainFourK || mostlyFourK(opt.Adopt), opt.MainLabel)
+		mv, fourK, ok, err := library.SecondCopy(ctx, db, "show", *c, main, opt.MainFourK, opt.MainLabel)
 		if err != nil {
 			return 0, 0, err
 		}
