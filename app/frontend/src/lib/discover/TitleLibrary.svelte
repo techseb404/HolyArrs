@@ -477,7 +477,7 @@
 				<div class="vfiles">
 					{#each libFiles as f (f.id)}
 						<article class="vfile" data-testid="version-card">
-							{#if libFiles.length > 1 || f.badges.length || f.gone}<p class="vfile-top">{#if libFiles.length > 1}<b>{f.label}</b>{/if}{#if f.gone}<span class="vbadge">{t('mediafiles.state.missingFile')}</span>{/if}{#each f.badges as b (b)}<span class="vbadge">{b}</span>{/each}</p>{/if}
+							{#if libFiles.length > 1 || f.badges.length || f.gone}<p class="vfile-top">{#if libFiles.length > 1}<b>{f.label}</b>{/if}{#if f.gone}<span class="vbadge">{t('mediafiles.state.missingFile')}</span>{/if}{#each f.badges.filter((b) => libFiles.length < 2 || b !== f.label) as b (b)}<span class="vbadge">{b}</span>{/each}</p>{/if}
 							{#if f.has}
 								<div class="vtiles"><div><span>{t('discover.titleLibrary.quality')}</span><b>{f.res || '—'}</b></div><div><span>{t('discover.titleLibrary.size')}</span><b>{f.size || '—'}</b></div><div><span>{t('discover.titleLibrary.added')}</span><b>{f.addedOn || '—'}</b></div></div>
 								{#if f.details}<p class="vfile-meta" data-testid="file-details">{f.details}</p>{/if}
