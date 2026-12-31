@@ -18,6 +18,7 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 	if n, err := lib.HealServerPlaceholders(ctx); err != nil || n > 0 {
 		log.Printf("artwork: %d placeholder pictures removed, error %v", n, err)
 	}
+	sortCopies(ctx, lib)
 	go func() { // a share can take a while to answer
 		if err := lib.MarkFolders(ctx); err != nil {
 			log.Printf("library: marking the Library folders: %v", err)
@@ -52,5 +53,12 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 	// the slower MusicBrainz refresh.
 	if _, _, err := q.Enqueue(ctx, library.KindArtistPictures, nil, map[string]any{"startup": true}, library.KindArtistPictures, domain.System); err != nil {
 		log.Printf("queue %s: %v", library.KindArtistPictures, err)
+	}
+}
+
+// sortCopies is this fork's own rule: a movie's HD copy is Main, its 4K one is 4K.
+func sortCopies(ctx context.Context, lib *library.Service) {
+	if marked, moved, err := lib.SortCopies(ctx); err != nil || marked+moved > 0 {
+		log.Printf("library: %d copies marked 4K, %d HD copies made Main, error %v", marked, moved, err)
 	}
 }

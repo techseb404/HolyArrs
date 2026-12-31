@@ -384,6 +384,7 @@ func serve(ctx context.Context, c config, o runOpts) error {
 			if _, err := w.CheckReady(ctx); err != nil {
 				log.Printf("requests: ready check after an import: %v", err)
 			}
+			sortCopies(ctx, w.Library)
 		}
 		return err
 	})
