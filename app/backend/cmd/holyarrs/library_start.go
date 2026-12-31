@@ -7,6 +7,7 @@ import (
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/library"
+	"github.com/HolyArrs/holyarrs/app/backend/internal/requests"
 	"github.com/HolyArrs/holyarrs/app/backend/internal/shows"
 )
 
@@ -56,9 +57,30 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 	}
 }
 
-// sortCopies is this fork's own rule: a movie's HD copy is Main, its 4K one is 4K.
+// sortCopies is this fork's own rule: a movie's HD copy is Main, its 4K one is
+// 4K and on the 4K quality of the Request settings.
 func sortCopies(ctx context.Context, lib *library.Service) {
-	if marked, moved, err := lib.SortCopies(ctx); err != nil || marked+moved > 0 {
-		log.Printf("library: %d copies marked 4K, %d HD copies made Main, error %v", marked, moved, err)
+	set, err := requests.ReadSettings(ctx, lib.Store.Read())
+	if err != nil {
+		log.Printf("library: sorting copies: %v", err)
+		return
+	}
+	n, err := lib.SortCopies(ctx, fourKRulesOf(set))
+	if err != nil || n != (library.Sorted{}) {
+		log.Printf("library: %d copies marked 4K, %d put on the 4K quality, %d HD copies made Main, error %v", n.Marked, n.Rules, n.Main, err)
+	}
+}
+
+// fourKRulesOf tells anime by the anime quality its copy is on.
+func fourKRulesOf(set requests.Settings) library.FourKRules {
+	return func(kind string, on int64) (int64, bool) {
+		plain, anime, to, animeTo := set.PickRulesID, set.AnimePickRulesID, set.FourKPickRulesID, set.AnimeFourKPickRulesID
+		if kind == "show" {
+			plain, anime, to, animeTo = set.ShowPickRulesID, set.ShowAnimePickRulesID, set.ShowFourKPickRulesID, set.ShowAnimeFourKPickRulesID
+		}
+		if on == anime && on != plain && animeTo != 0 {
+			return animeTo, true
+		}
+		return to, on == plain || on == anime
 	}
 }
