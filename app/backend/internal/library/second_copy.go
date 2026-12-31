@@ -10,7 +10,7 @@ import (
 )
 
 // PlainCopyLabel labels the 1080p copy added beside a 4K main copy.
-const PlainCopyLabel = "Main HD"
+const PlainCopyLabel = "HD"
 
 // Copies says which extra copy a new movie or show gets beside its main one.
 // A zero folder or Pick rules id means the built-in choice.

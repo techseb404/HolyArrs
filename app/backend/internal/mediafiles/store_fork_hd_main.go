@@ -37,13 +37,9 @@ func HDMains(ctx context.Context, q database.Lister) (map[int64]int64, error) {
 	return out, rows.Err()
 }
 
-// MakeMain makes a Version its title's main copy, labelled Main when no
-// other one is.
+// MakeMain makes a Version its title's main copy.
 func MakeMain(ctx context.Context, tx *sql.Tx, titleID, versionID int64, by string) error {
 	now := database.FormatTime(time.Now())
-	if _, err := tx.ExecContext(ctx, "UPDATE versions SET is_main = (id = ?), updated_at = ?, updated_by = ? WHERE title_id = ? AND (is_main = 1 OR id = ?)", versionID, now, by, titleID, versionID); err != nil {
-		return err
-	}
-	_, err := tx.ExecContext(ctx, "UPDATE versions SET label = 'Main' WHERE id = ? AND NOT EXISTS (SELECT 1 FROM versions o WHERE o.title_id = ? AND o.label = 'Main' COLLATE NOCASE)", versionID, titleID)
+	_, err := tx.ExecContext(ctx, "UPDATE versions SET is_main = (id = ?), updated_at = ?, updated_by = ? WHERE title_id = ? AND (is_main = 1 OR id = ?)", versionID, now, by, titleID, versionID)
 	return err
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"time"
 
 	"github.com/HolyArrs/holyarrs/app/backend/internal/core/jobs"
 	domain "github.com/HolyArrs/holyarrs/app/backend/internal/core/model"
@@ -20,6 +21,17 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 		log.Printf("artwork: %d placeholder pictures removed, error %v", n, err)
 	}
 	sortCopies(ctx, lib)
+	go func() { // a title just added or edited gets its name soon after
+		for tick := time.NewTicker(time.Minute); ; {
+			select {
+			case <-ctx.Done():
+				tick.Stop()
+				return
+			case <-tick.C:
+				sortCopies(ctx, lib)
+			}
+		}
+	}()
 	go func() { // a share can take a while to answer
 		if err := lib.MarkFolders(ctx); err != nil {
 			log.Printf("library: marking the Library folders: %v", err)
@@ -57,8 +69,9 @@ func startLibraryChores(ctx context.Context, lib *library.Service, q *jobs.Queue
 	}
 }
 
-// sortCopies is this fork's own rule: a movie's HD copy is Main, its 4K one is
-// 4K and on the 4K quality of the Request settings.
+// sortCopies is this fork's own rule: copies are named 4K, HD or SD,
+// a movie's HD copy is the main one, and its 4K one is on the 4K quality of the
+// Request settings.
 func sortCopies(ctx context.Context, lib *library.Service) {
 	set, err := requests.ReadSettings(ctx, lib.Store.Read())
 	if err != nil {
@@ -67,7 +80,7 @@ func sortCopies(ctx context.Context, lib *library.Service) {
 	}
 	n, err := lib.SortCopies(ctx, fourKRulesOf(set))
 	if err != nil || n != (library.Sorted{}) {
-		log.Printf("library: %d copies marked 4K, %d put on the 4K quality, %d HD copies made Main, error %v", n.Marked, n.Rules, n.Main, err)
+		log.Printf("library: %d copies marked 4K, %d put on the 4K quality, %d HD copies made main, %d copies named by quality, error %v", n.Marked, n.Rules, n.Main, n.Named, err)
 	}
 }
 
