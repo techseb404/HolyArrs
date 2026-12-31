@@ -153,6 +153,7 @@ func (h *AskHandlers) addDetail(r *http.Request, vs []View) {
 	// Where each approved ask is now: the search's own words for
 	// why one waits are for people who approve.
 	h.Svc.AddSteps(r.Context(), vs, mayApprove(r))
+	h.addNames(r, vs)
 	// Who else declined the same title is for people who approve.
 	// The people who asked see who decided by display name only, never
 	// the sign-in name.

@@ -61,7 +61,7 @@ var tmdbRegion = map[string]string{"en": "US", "es": "ES", "es-419": "MX", "eu":
 	"as": "IN", "ceb": "PH", "jv": "ID", "or": "IN", "su": "ID", "ckb": "IQ", "gd": "GB", "sd": "PK", "ha": "NG", "ig": "NG", "xh": "ZA", "yo": "NG", "so": "SO"}
 
 // tmdbNext is the country read second, before the language's others.
-var tmdbNext = map[string]string{"zh-cn": "SG", "zh-tw": "HK"}
+var tmdbNext = map[string]string{"zh-cn": "SG", "zh-tw": "HK", "fr-ca": "FR"}
 
 // appLanguage maps a language tag (es, es-MX, pt-PT, zh-Hant-HK, no) to the
 // app language it is shown in; "" when the app has none for it.
