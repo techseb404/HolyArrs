@@ -299,7 +299,7 @@ func (s *Service) decideAsk(ctx context.Context, id int64, by Person, opt Approv
 	if both >= 0 && !opt.AlsoCopies[both].added {
 		s.addBoth(ctx, a, opt.AlsoCopies[both], by)
 	}
-	// A movie is searched as it is added; a show's episodes are kept up to
+	// A movie or its copy is searched as it is added; a show's episodes are kept up to
 	// date above, then looked for at once too, not at the next missing
 	// search (hours away). Artists are searched in addArtistForAsk, after
 	// the MusicBrainz refresh when it brings the asked albums' tracks.
@@ -680,7 +680,23 @@ func (s *Service) addCopy(ctx context.Context, tid int64, a domain.Ask, opt Appr
 	if database.Get(ctx, db, "titles", tid, &t) == nil {
 		s.Library.VersionEvent(ctx, t, "Added the "+v.Label+" Version", v, by.actor())
 	}
+	if a.Kind == "movie" {
+		s.searchCopy(ctx, tid, by)
+	}
 	return false, nil
+}
+
+// searchCopy looks at once for a copy just added to a movie in the Library:
+// only a new movie is searched as it is added. A show is searched when its
+// asked-for episodes are kept up to date.
+func (s *Service) searchCopy(ctx context.Context, tid int64, by Person) {
+	set, err := ReadSettings(ctx, s.Store.Read())
+	if err == nil && set.SearchOnApprove && s.Library.Queue != nil {
+		err = s.Library.ScanThenSearch(ctx, tid, by.actor())
+	}
+	if err != nil {
+		log.Printf("asks: search for the copy added to title %d: %v", tid, err)
+	}
 }
 
 // ownCopyLabel labels a line's own copy whose name cannot be used.
