@@ -35,6 +35,17 @@ export function languageWord(code: string): string {
 	}
 }
 
+/** Where a dub is from: "Quebec" for fr-CA, else the region's name, such as "France". */
+function dubPlace(code: string): string {
+	if (code.toLowerCase() === 'fr-ca') return t('ui.audio.quebec');
+	const region = code.split('-').at(-1) ?? code;
+	try {
+		return new Intl.DisplayNames([appLocale() ?? 'en'], { type: 'region' }).of(region) ?? code;
+	} catch {
+		return code;
+	}
+}
+
 const first = (s: string) => s.charAt(0).toLocaleUpperCase(appLocale()) + s.slice(1);
 
 /** The guess, such as "French likely". */
@@ -46,23 +57,25 @@ export interface AudioLines {
 	/** Copies name the app's language. */
 	found: boolean;
 	head: string;
+	/** The dubs of the app's language the copies name, one line each. */
+	dubs: string[];
 	rest: string[];
 }
 
 /** What the Sources hold, for someone who reads the app in `lang`. */
 export function audioLines(a: AudioAnswer, lang: string): AudioLines {
-	if (!a.total) return { found: false, head: t('ui.audio.nothing'), rest: [] };
+	if (!a.total) return { found: false, head: t('ui.audio.nothing'), dubs: [], rest: [] };
 	const want = base(lang);
 	const language = languageWord(want);
 	const own = a.languages.find((l) => l.language === want);
 	const rest: string[] = [];
-	const count = (code: string, n: number) => t('ui.audio.count', { language: languageWord(code), n });
 	// The reader's own region first, then the most common.
 	const mine = (r: string) => Number(r.toLowerCase() === lang);
-	if (own?.regions) rest.push(Object.entries(own.regions).sort((x, y) => mine(y[0]) - mine(x[0]) || y[1] - x[1]).map(([r, n]) => count(r, n)).join(' · '));
+	const dubs = Object.entries(own?.regions ?? {}).sort((x, y) => mine(y[0]) - mine(x[0]) || y[1] - x[1]).map(([r, n]) => t('ui.audio.dub', { place: dubPlace(r), n }));
 	const others = a.languages.filter((l) => l !== own).slice(0, MAX_OTHERS);
 	if (others.length) rest.push(t('ui.audio.others', { list: others.map((l) => `${languageWord(l.language)} ${l.count}`).join(', ') }));
 	if (a.several) rest.push(t('ui.audio.several', { n: a.several }));
 	if (a.unnamed) rest.push(t('ui.audio.unnamed', { n: a.unnamed }));
-	return { found: !!own, head: own ? t('ui.audio.copies', { language, n: own.count }) : t('ui.audio.noCopy', { language }), rest };
+	const head = !own ? t('ui.audio.noCopy', { language }) : dubs.length ? t('ui.audio.availableDubs', { language }) : t('ui.audio.available', { language, n: own.count });
+	return { found: !!own, head, dubs, rest };
 }

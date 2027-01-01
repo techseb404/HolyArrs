@@ -20,11 +20,15 @@ describe('audio words', () => {
 	it('counts the app’s language with its dubs, then the others', () => {
 		const l = audioLines(answer({ languages: [{ language: 'en', count: 48 }, { language: 'fr', count: 14, regions: { 'fr-CA': 3, 'fr-FR': 8 } }], several: 5, unnamed: 2 }), 'fr-ca');
 		expect(l.found).toBe(true);
-		expect(l.head).toBe('Copies in French: 14');
-		expect(l.rest).toStrictEqual(['French (Canada): 3 · French (France): 8', 'Other languages: English 48', 'Several languages, not named: 5', 'Language not named: 2']);
+		expect(l.head).toBe('Available in French:');
+		expect(l.dubs).toStrictEqual(['Quebec (3)', 'France (8)']);
+		expect(l.rest).toStrictEqual(['Other languages: English 48', 'Several languages, not named: 5', 'Language not named: 2']);
+	});
+	it('gives the count beside the language when no copy names a dub', () => {
+		expect(audioLines(answer({ languages: [{ language: 'fr', count: 4 }] }), 'fr-ca')).toStrictEqual({ found: true, head: 'Available in French (4)', dubs: [], rest: [] });
 	});
 	it('says when no copy names the language, and when there is no copy at all', () => {
 		expect(audioLines(answer({ languages: [{ language: 'en', count: 1 }] }), 'es-419')).toMatchObject({ found: false, head: 'No copy in Spanish found' });
-		expect(audioLines(answer({ total: 0 }), 'fr')).toStrictEqual({ found: false, head: 'No copy found for now', rest: [] });
+		expect(audioLines(answer({ total: 0 }), 'fr')).toStrictEqual({ found: false, head: 'No copy found for now', dubs: [], rest: [] });
 	});
 });

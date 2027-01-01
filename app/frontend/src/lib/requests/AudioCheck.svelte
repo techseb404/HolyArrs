@@ -57,6 +57,7 @@
 <div class="audio" data-testid="audio-check" aria-live="polite">
 	{#if lines}
 		<p class="head" class:found={lines.found}>{lines.head}</p>
+		{#each lines.dubs as line (line)}<p class="small muted">{line}</p>{/each}
 		{#each lines.rest as line (line)}<p class="small muted">{line}</p>{/each}
 		{#if !lines.found}<p class="small muted">{t('ui.audio.later')}</p>{/if}
 	{:else}
