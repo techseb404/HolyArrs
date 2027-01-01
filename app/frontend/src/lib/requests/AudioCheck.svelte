@@ -56,7 +56,7 @@
 
 <div class="audio" data-testid="audio-check" aria-live="polite">
 	{#if lines}
-		<p class="head" class:found={lines.found}>{lines.head}</p>
+		<p class="head" class:found={lines.found} class:lacking={!lines.found}>{lines.head}</p>
 		{#each lines.dubs as line (line)}<p class="small muted">{line}</p>{/each}
 		{#each lines.rest as line (line)}<p class="small muted">{line}</p>{/each}
 		{#if !lines.found}<p class="small muted">{t('ui.audio.later')}</p>{/if}
@@ -72,4 +72,5 @@
 	.audio p { margin: 0; }
 	.head { font: 600 14px/1.4 var(--font-ui); }
 	.head.found { color: var(--ok-text); }
+	.head.lacking { color: var(--fail-text); }
 </style>
