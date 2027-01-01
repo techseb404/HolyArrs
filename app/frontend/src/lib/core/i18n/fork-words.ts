@@ -10,7 +10,7 @@ const fr: Words = {
 	'ui.audio.checking': 'Vérification des copies qui existent…',
 	'ui.audio.failed': 'Impossible de vérifier les copies.',
 	'ui.audio.available': 'Disponible en {language} ({n})',
-	'ui.audio.availableDubs': 'Disponible en {language} :',
+	'ui.audio.availableDubs': 'Disponible en {language} ({n}) :',
 	'ui.audio.noCopy': 'Aucune copie en {language} trouvée',
 	'ui.audio.nothing': 'Aucune copie trouvée pour l’instant',
 	'ui.audio.later': 'Il pourrait en sortir une plus tard.',

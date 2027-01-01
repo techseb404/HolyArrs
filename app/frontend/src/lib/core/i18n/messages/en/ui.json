@@ -289,7 +289,7 @@
 	"ui.audio.checking": "Checking which copies exist…",
 	"ui.audio.failed": "Could not check which copies exist.",
 	"ui.audio.available": "Available in {language} ({n})",
-	"ui.audio.availableDubs": "Available in {language}:",
+	"ui.audio.availableDubs": "Available in {language} ({n}):",
 	"ui.audio.noCopy": "No copy in {language} found",
 	"ui.audio.nothing": "No copy found for now",
 	"ui.audio.later": "One may still come out later.",

@@ -76,6 +76,6 @@ export function audioLines(a: AudioAnswer, lang: string): AudioLines {
 	if (others.length) rest.push(t('ui.audio.others', { list: others.map((l) => `${languageWord(l.language)} ${l.count}`).join(', ') }));
 	if (a.several) rest.push(t('ui.audio.several', { n: a.several }));
 	if (a.unnamed) rest.push(t('ui.audio.unnamed', { n: a.unnamed }));
-	const head = !own ? t('ui.audio.noCopy', { language }) : dubs.length ? t('ui.audio.availableDubs', { language }) : t('ui.audio.available', { language, n: own.count });
+	const head = !own ? t('ui.audio.noCopy', { language }) : dubs.length ? t('ui.audio.availableDubs', { language, n: own.count }) : t('ui.audio.available', { language, n: own.count });
 	return { found: !!own, head, dubs, rest };
 }
